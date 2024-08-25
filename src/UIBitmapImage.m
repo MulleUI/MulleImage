@@ -93,6 +93,7 @@ static const struct mulle_allocator    stbi_allocator;
 
    _bitmap           = bitmap;
    _bitmap.allocator = flag ? bitmap.allocator : NULL;
+   mulle_thread_mutex_init( &_lock);
 
 // we don't need to do this, as its just a memset 0
 //   for( i = 0; i < 0x4ß; i++)
@@ -113,6 +114,8 @@ static const struct mulle_allocator    stbi_allocator;
    }
 
    CGBitmapInit( &_bitmap, bytes, bitmapInfo, allocator);
+   mulle_thread_mutex_init( &_lock);
+
 // we don't need to do this, as its just a memset 0
 //   for( i = 0; i < 0x4ß; i++)
 //   _mulle__pointermap_init( &_context_map[ i], 0, MulleObjCInstanceGetAllocator( self));
@@ -148,38 +151,9 @@ static const struct mulle_allocator    stbi_allocator;
                                    0,
                                    CGBitmapEncodingRGBABytes),
                  (struct mulle_allocator *) &stbi_allocator);
+   mulle_thread_mutex_init( &obj->_lock);
 
    return( obj);
-}
-
-
-- (void) releaseAllImages
-{
-   struct mulle__pointermapenumerator   rover;
-   struct mulle__pointermap             tmp;
-   CGImage                              *image;
-   CGContext                            *context;
-   unsigned int                         i;
-
-   for( i = 0; i < _n_imageFlag_index; i++)
-   {
-      tmp = _context_map[ i];
-      _mulle__pointermap_init( &_context_map[ i], 0, MulleObjCInstanceGetAllocator( self));
-
-      rover = mulle__pointermap_enumerate( &tmp);
-      while( _mulle__pointermapenumerator_next( &rover,
-                                                (void **) &context,
-                                                (void **) &image))
-      {
-         [image autorelease];
-      }
-      mulle__pointermapenumerator_done( &rover);
-
-      _mulle__pointermap_done( &tmp, MulleObjCInstanceGetAllocator( self));
-   }
-
-   memset( &_context_map[ 0], 0, sizeof( _context_map));
-   _n_imageFlag_index = 0;
 }
 
 
@@ -196,6 +170,8 @@ static const struct mulle_allocator    stbi_allocator;
       stbi_image_free( _bitmap.bytes);
    else
       CGBitmapDone( _bitmap);
+
+   mulle_thread_mutex_done( &_lock);
 
    [super dealloc];
 }
@@ -307,7 +283,6 @@ static const struct mulle_allocator    stbi_allocator;
 }
 
 
-
 - (BOOL) _isFullyTransparentRGBABytes
 {
    struct CGBitmapInfo   bitmapInfo;
@@ -372,10 +347,29 @@ static const struct mulle_allocator    stbi_allocator;
    return( NO);
 }
 
+
+- (UIBitmapImage *) bitmapImageForBitmapInfo:(struct CGBitmapInfo) convertedBitmapInfo
+                                   allocator:(struct mulle_allocator *) allocator
+{
+   struct CGBitmap   convertedBitmap;
+
+   if( ! CGBitmapNeedsConversion( _bitmap, convertedBitmapInfo))
+      return( self);
+
+   convertedBitmap = CGBitmapConvert( _bitmap, convertedBitmapInfo, allocator);
+   return( [UIBitmapImage imageWithBitmap:convertedBitmap
+                             freeWhenDone:YES]);
+}
+
+
+/*
+ * UGLY PART THAT NEEDS LOCKING
+ */
+
 // TODO: move to separate category outside of project to keep UIImage
 //       "pure" ?
-- (CGImage *) cgImageWithContext:(CGContext *) context
-                    textureFlags:(NSUInteger) desiredImageFlags
+- (CGImage *) _cgImageWithContext:(CGContext *) context
+                     textureFlags:(NSUInteger) desiredImageFlags
 {
    struct CGBitmapInfo   bitmapInfo;
    CGImage               *image;
@@ -423,9 +417,9 @@ static const struct mulle_allocator    stbi_allocator;
       case CGBitmapEncodingRGBABytes :
       case CGBitmapEncodingFlipYRGBABytes :
          image = [[CGImage alloc] initWithRGBABytes:bytes
-                                          bitmapSize:bitmapInfo.size
-                                        textureFlags:textureFlags
-                                             context:context];
+                                         bitmapSize:bitmapInfo.size
+                                       textureFlags:textureFlags
+                                            context:context];
       default :
          break;
       }
@@ -450,36 +444,74 @@ static const struct mulle_allocator    stbi_allocator;
 }
 
 
-- (void) contextDidRemoveObject:(CGContext *) context
+- (CGImage *) cgImageWithContext:(CGContext *) context
+                     textureFlags:(NSUInteger) textureFlags
+{
+   CGImage   *image;
+
+   mulle_thread_mutex_do( _lock)
+   {
+      image = [self _cgImageWithContext:context
+                           textureFlags:textureFlags];
+      image = [[image retain] autorelease];
+   }
+   return( image);
+}
+
+
+- (void) didRemoveFromContext:(CGContext *) context
 {
    CGImage        *image;
    unsigned int   i;
 
-   for( i = 0; i < _n_imageFlag_index; i++)
+   mulle_thread_mutex_do( _lock)
    {
-      image = _mulle__pointermap_get( &_context_map[ i], context);
-      if( image)
+      for( i = 0; i < _n_imageFlag_index; i++)
       {
-         _mulle__pointermap_remove( &_context_map[ i],
-                                    context,
-                                    MulleObjCInstanceGetAllocator( self));
-         [image autorelease];
+         image = _mulle__pointermap_get( &_context_map[ i], context);
+         if( image)
+         {
+            _mulle__pointermap_remove( &_context_map[ i],
+                                       context,
+                                       MulleObjCInstanceGetAllocator( self));
+            [image autorelease];
+         }
       }
    }
 }
 
 
-- (UIBitmapImage *) bitmapImageForBitmapInfo:(struct CGBitmapInfo) convertedBitmapInfo
-                                   allocator:(struct mulle_allocator *) allocator
+- (void) releaseAllImages
 {
-   struct CGBitmap   convertedBitmap;
+   struct mulle__pointermapenumerator   rover;
+   struct mulle__pointermap             tmp;
+   CGImage                              *image;
+   CGContext                            *context;
+   unsigned int                         i;
 
-   if( ! CGBitmapNeedsConversion( _bitmap, convertedBitmapInfo))
-      return( self);
+   mulle_thread_mutex_do( _lock)
+   {
+      for( i = 0; i < _n_imageFlag_index; i++)
+      {
+         tmp = _context_map[ i];
+         _mulle__pointermap_init( &_context_map[ i], 0, MulleObjCInstanceGetAllocator( self));
 
-   convertedBitmap = CGBitmapConvert( _bitmap, convertedBitmapInfo, allocator);
-   return( [UIBitmapImage imageWithBitmap:convertedBitmap
-                             freeWhenDone:YES]);
+         rover = mulle__pointermap_enumerate( &tmp);
+         while( _mulle__pointermapenumerator_next( &rover,
+                                                   (void **) &context,
+                                                   (void **) &image))
+         {
+            [image autorelease];
+         }
+         mulle__pointermapenumerator_done( &rover);
+
+         _mulle__pointermap_done( &tmp, MulleObjCInstanceGetAllocator( self));
+      }
+
+      memset( &_context_map[ 0], 0, sizeof( _context_map));
+      _n_imageFlag_index = 0;
+   }
 }
+
 
 @end

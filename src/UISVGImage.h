@@ -29,7 +29,7 @@ struct NSVGimage;
 //
 // SVGImage keeps a copy of the original SVG by default (if available).
 //
-@interface UISVGImage : UIImage <CGVectorDrawable>
+@interface UISVGImage : UIImage <CGVectorDrawable, MulleObjCThreadSafe>
 {
    struct mulle_allocator   *_allocator;
 }

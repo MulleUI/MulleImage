@@ -11,39 +11,48 @@
  *
  */
 
-// You can tweak the following #import with these commands.
-// (Use 3E67EBCF-52C5-40F9-BAC0-6789D9385083 instead of MulleUI if there are duplicate entries)
-//    remove #import: : `mulle-sde dependency mark MulleUI no-header`
-//    rename:              `mulle-sde dependency|library set MulleUI include whatever.h`
-//    reorder:             `mulle-sde dependency move MulleUI <up|down>`
-//    toggle #import:     `mulle-sde dependency mark MulleUI [no-]import`
-//    toggle public:       `mulle-sde dependency mark MulleUI [no-]public`
-//    toggle optional:     `mulle-sde dependency mark MulleUI [no-]require`
-//    remove for platform: `mulle-sde dependency mark MulleUI no-platform-<uname>`
+// To remove the following dependency (headers and library) completely:
+//   `mulle-sde dependency remove MulleUI`
+// (Use 3E67EBCF-52C5-40F9-BAC0-6789D9385083 instead of MulleUI, if there are duplicate entries)
+//
+// You can tweak the following #import with these commands:
+//    remove #import      : `mulle-sde dependency mark MulleUI no-header`
+//    rename              : `mulle-sde dependency|library set MulleUI include whatever.h`
+//    reorder             : `mulle-sde dependency move MulleUI <up|down>`
+//    toggle #import      : `mulle-sde dependency mark MulleUI [no-]import`
+//    toggle public       : `mulle-sde dependency mark MulleUI [no-]public`
+//    toggle optional     : `mulle-sde dependency mark MulleUI [no-]require`
+//    remove for platform : `mulle-sde dependency mark MulleUI no-platform-<uname>`
 //        (use `mulle-sourcetree-to-c --unames` to list known values)
 #import <MulleUI/MulleUI.h>   // MulleUI
 
-// You can tweak the following #import with these commands.
-// (Use F58A45C0-AAF1-4F3E-8195-894811803F31 instead of MulleUIImage if there are duplicate entries)
-//    remove #import: : `mulle-sde dependency mark MulleUIImage no-header`
-//    rename:              `mulle-sde dependency|library set MulleUIImage include whatever.h`
-//    reorder:             `mulle-sde dependency move MulleUIImage <up|down>`
-//    toggle #import:     `mulle-sde dependency mark MulleUIImage [no-]import`
-//    toggle public:       `mulle-sde dependency mark MulleUIImage [no-]public`
-//    toggle optional:     `mulle-sde dependency mark MulleUIImage [no-]require`
-//    remove for platform: `mulle-sde dependency mark MulleUIImage no-platform-<uname>`
+// To remove the following dependency (headers and library) completely:
+//   `mulle-sde dependency remove MulleUIImage`
+// (Use F58A45C0-AAF1-4F3E-8195-894811803F31 instead of MulleUIImage, if there are duplicate entries)
+//
+// You can tweak the following #import with these commands:
+//    remove #import      : `mulle-sde dependency mark MulleUIImage no-header`
+//    rename              : `mulle-sde dependency|library set MulleUIImage include whatever.h`
+//    reorder             : `mulle-sde dependency move MulleUIImage <up|down>`
+//    toggle #import      : `mulle-sde dependency mark MulleUIImage [no-]import`
+//    toggle public       : `mulle-sde dependency mark MulleUIImage [no-]public`
+//    toggle optional     : `mulle-sde dependency mark MulleUIImage [no-]require`
+//    remove for platform : `mulle-sde dependency mark MulleUIImage no-platform-<uname>`
 //        (use `mulle-sourcetree-to-c --unames` to list known values)
 #import <MulleUIImage/MulleUIImage.h>   // MulleUIImage
 
-// You can tweak the following #import with these commands.
-// (Use 15A943E7-37CF-44CC-9474-39A8E33BAE4A instead of MulleUIControl if there are duplicate entries)
-//    remove #import: : `mulle-sde dependency mark MulleUIControl no-header`
-//    rename:              `mulle-sde dependency|library set MulleUIControl include whatever.h`
-//    reorder:             `mulle-sde dependency move MulleUIControl <up|down>`
-//    toggle #import:     `mulle-sde dependency mark MulleUIControl [no-]import`
-//    toggle public:       `mulle-sde dependency mark MulleUIControl [no-]public`
-//    toggle optional:     `mulle-sde dependency mark MulleUIControl [no-]require`
-//    remove for platform: `mulle-sde dependency mark MulleUIControl no-platform-<uname>`
+// To remove the following dependency (headers and library) completely:
+//   `mulle-sde dependency remove MulleUIControl`
+// (Use 15A943E7-37CF-44CC-9474-39A8E33BAE4A instead of MulleUIControl, if there are duplicate entries)
+//
+// You can tweak the following #import with these commands:
+//    remove #import      : `mulle-sde dependency mark MulleUIControl no-header`
+//    rename              : `mulle-sde dependency|library set MulleUIControl include whatever.h`
+//    reorder             : `mulle-sde dependency move MulleUIControl <up|down>`
+//    toggle #import      : `mulle-sde dependency mark MulleUIControl [no-]import`
+//    toggle public       : `mulle-sde dependency mark MulleUIControl [no-]public`
+//    toggle optional     : `mulle-sde dependency mark MulleUIControl [no-]require`
+//    remove for platform : `mulle-sde dependency mark MulleUIControl no-platform-<uname>`
 //        (use `mulle-sourcetree-to-c --unames` to list known values)
 #import <MulleUIControl/MulleUIControl.h>   // MulleUIControl
 

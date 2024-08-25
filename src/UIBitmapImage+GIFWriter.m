@@ -934,19 +934,19 @@ static BOOL GifEnd( struct UIGIFWriter* writer )
 
 + (instancetype) animatedGIFWithUTF8String:(char *) filename
                             bitmapSize:(struct MulleIntegerSize) bitmapSize
-                             frameRate:(mulle_relativetime_t) frameRate
+                         animationRate:(mulle_relativetime_t) animationRate
                                   loop:(BOOL) loop
 {
    return( [[[self alloc] initWithUTF8String:filename
                                                 bitmapSize:bitmapSize
-                                                 frameRate:frameRate
+                                             animationRate:animationRate
                                                       loop:loop] autorelease]);
 }
 
 
 - (instancetype) initWithUTF8String:(char *) filename
                          bitmapSize:(struct MulleIntegerSize) bitmapSize
-                          frameRate:(mulle_relativetime_t) frameRate
+                      animationRate:(mulle_relativetime_t) animationRate
                               loop:(BOOL) loop
 {
    // TODO: conceivably should convert to FileSystemRepresentation
@@ -954,7 +954,7 @@ static BOOL GifEnd( struct UIGIFWriter* writer )
                    (const char *) filename,
                    bitmapSize.width,
                    bitmapSize.height,
-                   (int32_t) round( frameRate * 100.0),
+                   (int32_t) round( animationRate * 100.0),
                    8,
                    loop,
                    NO))
@@ -963,9 +963,9 @@ static BOOL GifEnd( struct UIGIFWriter* writer )
       return( nil);
    }
 
-   _bitmapSize = bitmapSize;
-   _frameRate  = frameRate;
-   _dithering  = NO;
+   _bitmapSize    = bitmapSize;
+   _animationRate = animationRate;
+   _dithering     = NO;
 
    return( self);
 }
@@ -988,7 +988,7 @@ static BOOL GifEnd( struct UIGIFWriter* writer )
                           bytes,
                           _bitmapSize.width,
                           _bitmapSize.height,
-                          (int32_t) ((_frameRate * 100.0) + 0.5),
+                          (int32_t) ((_animationRate * 100.0) + 0.5),
                           8, // bit depth
                           _dithering));
 }
@@ -1056,7 +1056,7 @@ static BOOL GifEnd( struct UIGIFWriter* writer )
    bitmapSize = [self bitmapSize];
    gif        = [UIAnimatedGIF animatedGIFWithUTF8String:filename
                                               bitmapSize:bitmapSize
-                                               frameRate:0.0
+                                           animationRate:0.0
                                                     loop:NO];
    if( ! gif)
       return( NO);

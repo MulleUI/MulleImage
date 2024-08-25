@@ -9,5 +9,12 @@
  *
  *      mulle-sde environment set MULLE_MATCH_TO_C_RUN DISABLE
  */
+#ifndef _demos__provide_h__
+#define _demos__provide_h__
+
+
 #include "bengal.jpg.inc"
 #include "demos-version.h"
+
+
+#endif

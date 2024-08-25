@@ -1,3 +1,5 @@
+#define _XOPEN_SOURCE 700
+
 #import "UIImage.h"
 
 #import "UISVGImage.h"
@@ -6,6 +8,9 @@
 #import "import-private.h"
 
 #include <unistd.h>  // for ssize_t
+#include <fcntl.h>  // for ssize_t
+#include <sys/stat.h>
+#include <sys/types.h>
 
 
 static UIImageDataEncoding  png_detector( struct mulle_data data)
@@ -91,15 +96,18 @@ struct decoder_entry
 
 static struct
 {
+   mulle_thread_mutex_t       _lock;
    struct mulle__structarray  _detectors;
    struct mulle__pointermap   _encodingMap;
-} Self ;
+} Self;
 
 
 + (void) load
 {
    struct mulle_allocator  *allocator;
    struct decoder_entry    entry;
+
+   mulle_thread_mutex_init( &Self._lock);
 
    allocator = MulleObjCClassGetAllocator( self);
 
@@ -131,6 +139,8 @@ static struct
 
    _mulle__structarray_done( &Self._detectors, allocator);
    _mulle__pointermap_done( &Self._encodingMap, allocator);
+
+   mulle_thread_mutex_done( &Self._lock);
 }
 
 
@@ -144,7 +154,11 @@ static struct
 
    allocator = MulleObjCInstanceGetAllocator( self);
    entry.detector = detector;
-   _mulle__structarray_add( &Self._detectors, &entry, allocator);
+
+   mulle_thread_mutex_do( Self._lock)
+   {
+      _mulle__structarray_add( &Self._detectors, &entry, allocator);
+   }
 }
 
 
@@ -153,12 +167,15 @@ UIImageDataEncoding   UIImageDataEncodingFromCData( struct mulle_data data)
    struct decoder_entry  *entry;
    UIImageDataEncoding   encoding;
 
-   encoding = UIImageDataEncodingUnknown;
-   mulle__structarray_for( &Self._detectors, entry)
+   mulle_thread_mutex_do( Self._lock)
    {
-      encoding = (*entry->detector)( data);
-      if( encoding != UIImageDataEncodingUnknown)
-         break;
+      encoding = UIImageDataEncodingUnknown;
+      mulle__structarray_for( &Self._detectors, entry)
+      {
+         encoding = (*entry->detector)( data);
+         if( encoding != UIImageDataEncodingUnknown)
+            break;
+      }
    }
    return( encoding);
 }
@@ -171,10 +188,13 @@ UIImageDataEncoding   UIImageDataEncodingFromCData( struct mulle_data data)
    struct mulle_allocator   *allocator;
 
    allocator = MulleObjCInstanceGetAllocator( self);
-   mulle__pointermap_set( &Self._encodingMap,
-                          (void *) encoding,
-                          cls,
-                          allocator);
+   mulle_thread_mutex_do( Self._lock)
+   {
+      mulle__pointermap_set( &Self._encodingMap,
+                             (void *) encoding,
+                             cls,
+                             allocator);
+   }
 }
 
 
@@ -182,7 +202,10 @@ UIImageDataEncoding   UIImageDataEncodingFromCData( struct mulle_data data)
 {
    Class    cls;
 
-   cls = mulle__pointermap_get( &Self._encodingMap, (void *) encoding);
+   mulle_thread_mutex_do( Self._lock)
+   {
+      cls = mulle__pointermap_get( &Self._encodingMap, (void *) encoding);
+   }
    if( cls)
       return( cls);
 
@@ -262,32 +285,78 @@ UIImageDataEncoding   UIImageDataEncodingFromCData( struct mulle_data data)
 }
 
 
+// MEMO: progressive image loading
+//
+- (struct mulle_data) _dataContentsOfPipeDescriptor:(int) fd
+{
+   struct mulle_allocator   *allocator;
+   char                     *buf;
+   ssize_t                  actual_len;
+   struct mulle_data        data;
+
+   allocator = MulleObjCInstanceGetAllocator( self);
+   mulle_buffer_do_allocator( buffer, allocator)
+   {
+      for(;;)
+      {
+         buf        = mulle_buffer_guarantee( buffer, 0x1000);
+         actual_len = read( fd, buf, 0x1000);
+         if( actual_len == 0)
+         {
+            data = mulle_buffer_extract_data( buffer);
+            // EOF
+            break;
+         }
+         if( actual_len == -1)
+         {
+            // some error happened
+            data = mulle_data_make_empty();
+            break;
+         }
+         mulle_buffer_advance( buffer, actual_len);
+      }
+   }
+
+   return( data);
+}
+
+
 - (instancetype) initWithContentsOfFileCString:(char *) filename
 {
    FILE                     *fp;
-	ssize_t                  actual_length;
+   ssize_t                  actual_length;
    struct mulle_data        data;
    struct mulle_allocator   *allocator;
 
-	fp = fopen( filename, "r");
-	if( ! fp)
+   fp = fopen( filename, "r");
+   if( ! fp)
    {
 //      [self release];  // classcluster, not needed
       return( nil);
    }
 
-   fseek( fp, 0, SEEK_END);
-   data.length   = ftell( fp);
-   fseek( fp, 0, SEEK_SET);
-   allocator     = MulleObjCInstanceGetAllocator( self);
-   data.bytes    = mulle_allocator_malloc( allocator, data.length);
-	actual_length = fread( data.bytes, 1, data.length, fp);
-   fclose( fp);
-
-   if( actual_length != data.length)
+   allocator = MulleObjCInstanceGetAllocator( self);
+   // a pipe can't seek
+   if( fseek( fp, 0, SEEK_END) != -1)
    {
+      data.length   = ftell( fp);
+      fseek( fp, 0, SEEK_SET);
+      data.bytes    = mulle_allocator_malloc( allocator, data.length);
+      actual_length = fread( data.bytes, 1, data.length, fp);
+      fclose( fp);
+
+      if( actual_length != data.length)
+      {
 //      [self release];  // classcluster, not needed
-      return( nil);
+         return( nil);
+      }
+   }
+   else  // read from pipe)
+   {
+      data = [self _dataContentsOfPipeDescriptor:fileno( fp)];
+      fclose( fp);
+      if( ! data.bytes)
+         return( nil);
    }
 
    return( [self initWithFileCData:data
@@ -306,14 +375,6 @@ UIImageDataEncoding   UIImageDataEncodingFromCData( struct mulle_data data)
 }
 
 
-- (void) clearData
-{
-   if( _fileDataAllocator)
-      mulle_allocator_free( _fileDataAllocator, _fileData.bytes);
-   _fileData = mulle_data_make( 0, 0);
-}
-
-
 - (UIImageDataEncoding) fileEncoding
 {
    return( _fileEncoding);
@@ -326,7 +387,7 @@ UIImageDataEncoding   UIImageDataEncodingFromCData( struct mulle_data data)
 
 @implementation UIImage( CGImageLayer)
 
-- (Class) preferredLayerClass
+- (Class) preferredImageLayerClass
 {
    return( [CAImageLayer class]);
 }

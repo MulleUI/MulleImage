@@ -61,9 +61,11 @@ typedef UIImageDataEncoding   UIImageDataDetector( struct mulle_data data);
 //
 //
 // UIImage is actually a classcluster. You get either a UIBitmapImage
-// or a UISVGImage back (currently)
+// or a UISVGImage back (currently). Classcluster subclasses do not gain
+// MulleObjCThreadSafe functionality, so you need to mark each subclass with
+// it (not making them threadsafe is not an option :P)
 //
-@interface UIImage : NSObject < CGDrawable, MulleObjCClassCluster>
+@interface UIImage : NSObject < MulleObjCThreadSafe, CGDrawable, MulleObjCClassCluster>
 {
    id                       _fileDataSharingObject;
    struct mulle_data        _fileData;
@@ -99,7 +101,7 @@ typedef UIImageDataEncoding   UIImageDataDetector( struct mulle_data data);
 
 @interface UIImage( CGImageLayer)
 
-- (Class) preferredLayerClass;
+- (Class) preferredImageLayerClass;
 
 @end
 

@@ -82,7 +82,7 @@
 //
 #define UIBitmapImageNumberOfContextMappings  4
 
-@interface UIBitmapImage : UIImage <CGBitmapDrawable, CGContextResource>
+@interface UIBitmapImage : UIImage <CGBitmapDrawable, CGContextResource, MulleObjCThreadSafe>
 {
    struct CGBitmap            _bitmap;
 
@@ -93,6 +93,7 @@
    // We assume combinations are pretty much the same always, so we only
    // cache a few different textureFlags combination for each context.
    //
+   mulle_thread_mutex_t       _lock;
    int                        _n_imageFlag_index;
    int                        _imageFlag_index[ UIBitmapImageNumberOfContextMappings];
    struct mulle__pointermap   _context_map[ UIBitmapImageNumberOfContextMappings];
