@@ -12,19 +12,19 @@
  */
 
 // To remove the following dependency (headers and library) completely:
-//   `mulle-sde dependency remove MulleGraphics`
-// (Use BE03CBCA-C69F-4FCD-AFC5-69A20255D4EE instead of MulleGraphics, if there are duplicate entries)
+//   `mulle-sde dependency remove MulleObjC`
+// (Use 4D68E0B2-63F9-47A9-80C5-527572183EAA instead of MulleObjC, if there are duplicate entries)
 //
 // You can tweak the following #import with these commands:
-//    remove #import      : `mulle-sde dependency mark MulleGraphics no-header`
-//    rename              : `mulle-sde dependency|library set MulleGraphics include whatever.h`
-//    reorder             : `mulle-sde dependency move MulleGraphics <up|down>`
-//    toggle #import      : `mulle-sde dependency mark MulleGraphics [no-]import`
-//    toggle public       : `mulle-sde dependency mark MulleGraphics [no-]public`
-//    toggle optional     : `mulle-sde dependency mark MulleGraphics [no-]require`
-//    remove for platform : `mulle-sde dependency mark MulleGraphics no-platform-<uname>`
+//    remove #import      : `mulle-sde dependency mark MulleObjC no-header`
+//    rename              : `mulle-sde dependency|library set MulleObjC include whatever.h`
+//    reorder             : `mulle-sde dependency move MulleObjC <up|down>`
+//    toggle #import      : `mulle-sde dependency mark MulleObjC [no-]import`
+//    toggle public       : `mulle-sde dependency mark MulleObjC [no-]public`
+//    toggle optional     : `mulle-sde dependency mark MulleObjC [no-]require`
+//    remove for platform : `mulle-sde dependency mark MulleObjC no-platform-<uname>`
 //        (use `mulle-sourcetree-to-c --unames` to list known values)
-#import <MulleGraphics/MulleGraphics.h>   // MulleGraphics
+#import <MulleObjC/MulleObjC.h>   // MulleObjC
 
 #ifdef __has_include
 # if __has_include( "_MulleUIImage-include.h")

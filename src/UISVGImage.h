@@ -29,7 +29,7 @@ struct NSVGimage;
 //
 // SVGImage keeps a copy of the original SVG by default (if available).
 //
-@interface UISVGImage : UIImage <CGVectorDrawable, MulleObjCThreadSafe>
+@interface UISVGImage : UIImage <MulleObjCThreadSafe>
 {
    struct mulle_allocator   *_allocator;
 }
@@ -45,5 +45,7 @@ struct NSVGimage;
 // image will not be freed if allocator is NULL
 - (instancetype) initWithNSVGImage:(struct NSVGimage *) image
                          allocator:(struct mulle_allocator *) allocator;
+
+- (CGSize) size;
 
 @end

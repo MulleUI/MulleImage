@@ -5,8 +5,6 @@
 
 #import "import-private.h"
 
-#import "CGImage+UIBitmapImage.h"
-
 #include <zlib.h>
 
 // stolen from https://github.com/DanielGibson/stb/commit/1dae231b1ec01b403a937ffe04421ca4e287efc2
@@ -31,7 +29,7 @@ static unsigned char  *compress_for_stbiw( unsigned char *data,
    return( buf);
 }
 
-// stb_image is owned by nanovg, but we own stb_image_write
+// stb_image is owned by mulle-bitmap, but we own stb_image_write
 #define STBIW_ZLIB_COMPRESS compress_for_stbiw
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "stb_image_write.h"
@@ -88,9 +86,9 @@ static void   append_data(void *context, void *data, int size)
 
    lineLength = CGBitmapInfoGetLineLength( bitmapInfo);
 
-   mulle_buffer_init_with_capacity( &buffer,
-                                    1024 + bitmapInfo.size.width * lineLength,
-                                    &mulle_stdlib_allocator);
+   mulle_buffer_init( &buffer,
+                     1024 + bitmapInfo.size.width * lineLength,
+                     &mulle_stdlib_allocator);
    rval = stbi_write_png_to_func( append_data,
                                   &buffer,
                                   bitmapInfo.size.width,
@@ -112,15 +110,4 @@ static void   append_data(void *context, void *data, int size)
 }
 
 @end
-
-
-@implementation CGImage( PNGWriter)
-
-- (BOOL) writeToPNGUTF8String:(char *) filename
-{
-   return( [[self bitmapImage] writeToPNGUTF8String:filename]);
-}
-
-@end
-
 

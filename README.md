@@ -2,34 +2,13 @@
 
 #### 📸 MulleUIImage defines UIImage and provides some image file formats
 
+MulleUIImage depends on mulle-gfx and MulleObjC. As such it does not need
+OpenGL or any windowing/graphcis system.
 
-### You are here
+It can load and write a variety of graphics formats. Its convenient, but
+likely not the fastest option around.
 
-```
-  .--------------------------------.
-  | MulleUIFoundation              |
-  '--------------------------------'
-  .--------------------------------.
-  | MulleUIViews                   |
-  '--------------------------------'
 
-  .==============.
-  | MulleUIImage |
-  .=====.========'
-  | png |          .---------------.
-  | svg |          | MulleUICore   |
-  '-----'          '---------------'
-  .--------------------------------.
-  | MulleGraphics                  |
-  '--------------------------------'
-  .--------------. .---------------.
-  | MulleCG      | | MulleCA       |
-  '--------------' '---------------'
-  .--------------------------------.
-  | MulleLayout                    |
-  '--------------------------------'
-
-```
 
 
 ## Dependencies 

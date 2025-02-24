@@ -13,7 +13,6 @@
 #define _mulle_ui_image__export_h__
 
 
-#import "CGImage+UIBitmapImage.h"
 #import "MulleObjCLoader+MulleUIImage.h"
 #import "UIBitmapImage+BMPWriter.h"
 #import "UIBitmapImage+GIFWriter.h"

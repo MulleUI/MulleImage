@@ -82,7 +82,7 @@
 //
 #define UIBitmapImageNumberOfContextMappings  4
 
-@interface UIBitmapImage : UIImage <CGBitmapDrawable, CGContextResource, MulleObjCThreadSafe>
+@interface UIBitmapImage : UIImage < MulleObjCThreadSafe>
 {
    struct CGBitmap            _bitmap;
 
@@ -124,9 +124,7 @@
                     bitmapInfo:(struct CGBitmapInfo) bitmapInfo
                      allocator:(struct mulle_allocator *) allocator;
 
-- (CGImage *) cgImageWithContext:(CGContext *) context
-                    textureFlags:(NSUInteger) textureFlags;
-
+- (struct CGBitmap) bitmap;
 - (struct CGBitmapInfo) bitmapInfo;
 - (struct mulle_allocator *)  bitmapAllocator;
 - (void *) bytes;
@@ -142,6 +140,7 @@
 - (UIBitmapImage *) flippedBitmapImageWithAllocator:(struct mulle_allocator *) allocator;
 - (UIBitmapImage *) flippedBitmapImage;
 - (UIBitmapImage *) bitmapImage; // will return self
+- (CGPixelSize) bitmapSize;
 
 - (BOOL) isFlipped;
 - (BOOL) isFullyTransparent;  // if all bytes alpha is 0 it is fully transparent
@@ -153,5 +152,8 @@
 //
 - (UIBitmapImage *) bitmapImageForBitmapInfo:(struct CGBitmapInfo) convertedBitmapInfo
                                    allocator:(struct mulle_allocator *) allocator;
+
+// convenience for above
+- (UIBitmapImage *) resizedBitmapImage:(CGPixelSize) size;
 
 @end

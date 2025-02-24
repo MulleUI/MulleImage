@@ -50,9 +50,3 @@
 
 @end
 
-
-@interface CGImage( BMPWriter)
-
-- (BOOL) writeToBMPUTF8String:(char *) filename;
-
-@end 

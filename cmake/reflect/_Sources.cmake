@@ -11,7 +11,6 @@ endif()
 # contents selected with patternfile ??-source--sources
 #
 set( SOURCES
-src/CGImage+UIBitmapImage.m
 src/UIBitmapImage+BMPWriter.m
 src/UIBitmapImage+GIFWriter.m
 src/UIBitmapImage+PNGWriter.m

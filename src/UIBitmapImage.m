@@ -37,9 +37,8 @@
 
 #import "import-private.h"
 
-// the MulleCG include is handcrafted and doesn't want to expose stb
-// by default, so we grab it directly
-#include <MulleCG/stb_image.h>
+// the is now part of mulle-bitmap and exposed as a "system" header
+#include <stb_image.h>
 
 
 @implementation UIBitmapImage
@@ -147,7 +146,7 @@ static const struct mulle_allocator    stbi_allocator;
 
    CGBitmapInit( &obj->_bitmap,
                  bytes,
-                 CGBitmapInfoMake( MulleIntegerSizeMake( w, h),
+                 CGBitmapInfoMake( CGPixelSizeMake( w, h),
                                    0,
                                    CGBitmapEncodingRGBABytes),
                  (struct mulle_allocator *) &stbi_allocator);
@@ -157,12 +156,11 @@ static const struct mulle_allocator    stbi_allocator;
 }
 
 
-- (void) finalize
-{
-   [self releaseAllImages];
-   [super finalize];
-}
-
+//
+// -finalize
+//
+// is implemented in UIBitmapImage( CGImage)
+//
 
 - (void) dealloc
 {
@@ -177,9 +175,27 @@ static const struct mulle_allocator    stbi_allocator;
 }
 
 
+- (struct CGBitmap) bitmap
+{
+   return( _bitmap);
+}
+
+
 - (struct CGBitmapInfo) bitmapInfo
 {
    return( _bitmap.info);
+}
+
+
+- (CGSize) size
+{
+   return( CGSizeMake( _bitmap.info.size.width, _bitmap.info.size.height));
+}
+
+
+- (CGPixelSize) bitmapSize;
+{
+   return( _bitmap.info.size);
 }
 
 
@@ -213,14 +229,14 @@ static const struct mulle_allocator    stbi_allocator;
 {
    if( _bitmap.info.encoding == CGBitmapEncodingRGBABytes)
       return( mulle_data_make( _bitmap.bytes,
-                               CGBitmapInfoGetAllocationSize( _bitmap.info)));
+                               CGBitmapInfoGetAllocationLength( _bitmap.info)));
    return( mulle_data_make_empty());
 }
 
 
 - (NSUInteger) length
 {
-   return( CGBitmapInfoGetAllocationSize( _bitmap.info));
+   return( CGBitmapInfoGetAllocationLength( _bitmap.info));
 }
 
 
@@ -255,7 +271,7 @@ static const struct mulle_allocator    stbi_allocator;
    bitmapInfo.encoding = CGBitmapEncodingByFlipping( bitmapInfo.encoding);
 
    src_data.bytes  = [self bytes];
-   src_data.length = CGBitmapInfoGetAllocationSize( bitmapInfo);
+   src_data.length = CGBitmapInfoGetAllocationLength( bitmapInfo);
    line_length     = CGBitmapInfoGetLineLength( bitmapInfo);
 
    data.length = src_data.length;
@@ -362,156 +378,18 @@ static const struct mulle_allocator    stbi_allocator;
 }
 
 
-/*
- * UGLY PART THAT NEEDS LOCKING
- */
-
-// TODO: move to separate category outside of project to keep UIImage
-//       "pure" ?
-- (CGImage *) _cgImageWithContext:(CGContext *) context
-                     textureFlags:(NSUInteger) desiredImageFlags
+- (UIBitmapImage *) resizedBitmapImage:(CGPixelSize) size
 {
+   struct CGBitmapInfo   convertedBitmapInfo;
    struct CGBitmapInfo   bitmapInfo;
-   CGImage               *image;
-   void                  *bytes;
-   int                   i;
-   int                   j;
-   NSUInteger            textureFlags;
 
-   bitmapInfo = _bitmap.info;
+   bitmapInfo          = [self bitmapInfo];
+   convertedBitmapInfo = CGBitmapInfoMake( size, 0, bitmapInfo.encoding);
+   if( CGBitmapInfoEqualToBitmapInfo( bitmapInfo, convertedBitmapInfo))
+      return( self);
 
-   //
-   // if textureFlags comes in asking for flipped and internal representation
-   // is flipped already, then clear, otherwise set for "normal" display
-   //
-   textureFlags = desiredImageFlags;
-   if( CGBitmapEncodingIsFlipped( bitmapInfo.encoding))
-      textureFlags ^= NVG_IMAGE_FLIPY;
-
-   // map textureFlags hopefully to a cachable index
-   // we only care for lower 6 bits
-   // also get cached image if present
-   i     = -1;
-   image = NULL;
-   for( j = 0; j <_n_imageFlag_index; j++)
-      if( _imageFlag_index[ j] == (textureFlags & 0x3F))
-      {
-         i     = _imageFlag_index[ j];
-         image = mulle__pointermap_get( &_context_map[ i], context);
-         return( image);
-      }
-
-   // create a new cacheable index if possible
-   if( i == -1 && _n_imageFlag_index < UIBitmapImageNumberOfContextMappings)
-   {
-      i                    = _n_imageFlag_index;
-      _imageFlag_index[ i] = (textureFlags & 0x3F);
-      _n_imageFlag_index++;
-   }
-
-   if( ! image)
-   {
-      bytes = [self bytes];
-      switch( bitmapInfo.encoding)
-      {
-      case CGBitmapEncodingRGBABytes :
-      case CGBitmapEncodingFlipYRGBABytes :
-         image = [[CGImage alloc] initWithRGBABytes:bytes
-                                         bitmapSize:bitmapInfo.size
-                                       textureFlags:textureFlags
-                                            context:context];
-      default :
-         break;
-      }
-
-      if( ! image)
-         return( nil);
-
-      if( i != -1)
-      {
-         mulle__pointermap_set( &_context_map[ i],
-                                context,
-                                image,
-                                MulleObjCInstanceGetAllocator( self));
-         // we add ourselves to the resources to remove
-         // that way we can remove the image from the context map
-         // [context addToResources:self];
-      }
-      else
-         image = [image autorelease];
-   }
-   return( image);
+   return( [self bitmapImageForBitmapInfo:convertedBitmapInfo
+                                allocator:NULL]);
 }
-
-
-- (CGImage *) cgImageWithContext:(CGContext *) context
-                     textureFlags:(NSUInteger) textureFlags
-{
-   CGImage   *image;
-
-   mulle_thread_mutex_do( _lock)
-   {
-      image = [self _cgImageWithContext:context
-                           textureFlags:textureFlags];
-      image = [[image retain] autorelease];
-   }
-   return( image);
-}
-
-
-- (void) didRemoveFromContext:(CGContext *) context
-{
-   CGImage        *image;
-   unsigned int   i;
-
-   mulle_thread_mutex_do( _lock)
-   {
-      for( i = 0; i < _n_imageFlag_index; i++)
-      {
-         image = _mulle__pointermap_get( &_context_map[ i], context);
-         if( image)
-         {
-            _mulle__pointermap_remove( &_context_map[ i],
-                                       context,
-                                       MulleObjCInstanceGetAllocator( self));
-            [image autorelease];
-         }
-      }
-   }
-}
-
-
-- (void) releaseAllImages
-{
-   struct mulle__pointermapenumerator   rover;
-   struct mulle__pointermap             tmp;
-   CGImage                              *image;
-   CGContext                            *context;
-   unsigned int                         i;
-
-   mulle_thread_mutex_do( _lock)
-   {
-      for( i = 0; i < _n_imageFlag_index; i++)
-      {
-         tmp = _context_map[ i];
-         _mulle__pointermap_init( &_context_map[ i], 0, MulleObjCInstanceGetAllocator( self));
-
-         rover = mulle__pointermap_enumerate( &tmp);
-         while( _mulle__pointermapenumerator_next( &rover,
-                                                   (void **) &context,
-                                                   (void **) &image))
-         {
-            [image autorelease];
-         }
-         mulle__pointermapenumerator_done( &rover);
-
-         _mulle__pointermap_done( &tmp, MulleObjCInstanceGetAllocator( self));
-      }
-
-      memset( &_context_map[ 0], 0, sizeof( _context_map));
-      _n_imageFlag_index = 0;
-   }
-}
-
 
 @end

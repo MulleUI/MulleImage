@@ -1,5 +1,6 @@
 #import "import.h"
 
+#include <stdint.h>
 
 //
 // TODO: split into UIImage + UIOSImage which ties MulleCG into it. That
@@ -28,12 +29,12 @@
 typedef NS_ENUM( NSUInteger, UIImageDataEncoding)
 {
    UIImageDataEncodingUnknown = 0,
-   UIImageDataEncodingRGBA = ui_bitmap_encoding3( 'R', 'G', 'B'),    // unwrapped and uncompressed
-   UIImageDataEncodingPNG  = ui_bitmap_encoding3( 'P', 'N', 'G'),
-   UIImageDataEncodingJPG  = ui_bitmap_encoding3( 'J', 'P', 'G'),
-   UIImageDataEncodingBMP  = ui_bitmap_encoding3( 'B', 'M', 'P'),
+   UIImageDataEncodingRGBA    = ui_bitmap_encoding3( 'R', 'G', 'B'),    // unwrapped and uncompressed
+   UIImageDataEncodingPNG     = ui_bitmap_encoding3( 'P', 'N', 'G'),
+   UIImageDataEncodingJPG     = ui_bitmap_encoding3( 'J', 'P', 'G'),
+   UIImageDataEncodingBMP     = ui_bitmap_encoding3( 'B', 'M', 'P'),
 
-   UIImageDataEncodingSVG  = ui_vector_encoding3( 'S', 'V', 'G')
+   UIImageDataEncodingSVG     = ui_vector_encoding3( 'S', 'V', 'G')
 };
 
 
@@ -65,7 +66,7 @@ typedef UIImageDataEncoding   UIImageDataDetector( struct mulle_data data);
 // MulleObjCThreadSafe functionality, so you need to mark each subclass with
 // it (not making them threadsafe is not an option :P)
 //
-@interface UIImage : NSObject < MulleObjCThreadSafe, CGDrawable, MulleObjCClassCluster>
+@interface UIImage : NSObject < MulleObjCThreadSafe, MulleObjCClassCluster>
 {
    id                       _fileDataSharingObject;
    struct mulle_data        _fileData;
@@ -73,12 +74,14 @@ typedef UIImageDataEncoding   UIImageDataDetector( struct mulle_data data);
    UIImageDataEncoding      _fileEncoding;
 }
 
++ (instancetype) imageWithContentsOfFileUTF8String:(char *) s;
 + (instancetype) imageWithContentsOfFileCString:(char *) s;
 + (instancetype) imageWithFileCData:(struct mulle_data) data
-                         allocator:(struct mulle_allocator *) allocator;
+                          allocator:(struct mulle_allocator *) allocator;
 + (instancetype) imageWithFileCData:(struct mulle_data) data
                      sharingObject:(id) sharingObject;
 
+- (instancetype) initWithContentsOfFileUTF8String:(char *) s;
 - (instancetype) initWithContentsOfFileCString:(char *) s;
 
 // if allocator is NULL, data will not be freed
@@ -92,6 +95,7 @@ typedef UIImageDataEncoding   UIImageDataDetector( struct mulle_data data);
                      sharingObject:(id) sharingObject;
 
 
+
 + (void) addImageDataDetector:(UIImageDataDetector) detector;
 
 - (UIImageDataEncoding) fileEncoding;
@@ -99,11 +103,11 @@ typedef UIImageDataEncoding   UIImageDataDetector( struct mulle_data data);
 @end
 
 
-@interface UIImage( CGImageLayer)
+@interface UIImage( Subclasses)
 
-- (Class) preferredImageLayerClass;
+- (CGSize) size;
 
-@end
+@end 
 
 
-UIImageDataEncoding   UIImageDataEncodingFromCData(struct mulle_data data);
+UIImageDataEncoding   UIImageDataEncodingFromCData( struct mulle_data data);

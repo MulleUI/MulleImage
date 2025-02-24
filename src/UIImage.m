@@ -279,6 +279,12 @@ UIImageDataEncoding   UIImageDataEncodingFromCData( struct mulle_data data)
 }
 
 
++ (instancetype) imageWithContentsOfFileUTF8String:(char *) s
+{
+   return( [[[self alloc] initWithContentsOfFileUTF8String:s] autorelease]);
+}
+
+
 + (instancetype) imageWithContentsOfFileCString:(char *) s
 {
    return( [[[self alloc] initWithContentsOfFileCString:s] autorelease]);
@@ -365,6 +371,12 @@ UIImageDataEncoding   UIImageDataEncodingFromCData( struct mulle_data data)
 }
 
 
+- (instancetype) initWithContentsOfFileUTF8String:(char *) filename
+{
+   return( [self initWithContentsOfFileCString:filename]);
+}
+
+
 - (void) dealloc
 {
    [_fileDataSharingObject release];
@@ -382,14 +394,3 @@ UIImageDataEncoding   UIImageDataEncodingFromCData( struct mulle_data data)
 
 @end
 
-
-#pragma clang diagnostic ignored "-Wobjc-protocol-method-implementation"
-
-@implementation UIImage( CGImageLayer)
-
-- (Class) preferredImageLayerClass
-{
-   return( [CAImageLayer class]);
-}
-
-@end

@@ -67,18 +67,18 @@ struct UIGIFWriter
    struct UIGIFWriter   _writer;
 }
 
-@property( assign) struct MulleIntegerSize    bitmapSize;
+@property( assign) CGPixelSize    bitmapSize;
 @property( assign) mulle_relativetime_t       animationRate;
 // @property( assign) NSUInteger                 bitDepth; // fixed to 8
 @property( assign, getter=isDithering) BOOL   dithering;
 
 + (instancetype) animatedGIFWithUTF8String:(char *) filename
-                                bitmapSize:(struct MulleIntegerSize) bitmapSize
+                                bitmapSize:(CGPixelSize) bitmapSize
                              animationRate:(mulle_relativetime_t) animationRate
                                       loop:(BOOL) loop;
 
 - (instancetype) initWithUTF8String:(char *) filename
-                         bitmapSize:(struct MulleIntegerSize) bitmapSize
+                         bitmapSize:(CGPixelSize) bitmapSize
                       animationRate:(mulle_relativetime_t) animationRate
                                loop:(BOOL) loop;
 - (BOOL) writeBytes:(void *) bytes;
@@ -101,9 +101,3 @@ struct UIGIFWriter
 
 @end
 
-
-@interface CGImage( GIFWriter)
-
-- (BOOL) writeToGIFUTF8String:(char *) filename;
-
-@end 

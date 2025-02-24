@@ -37,8 +37,6 @@
 
 #import "import-private.h"
 
-#import "CGImage+UIBitmapImage.h"
-
 //
 // gif.h
 // by Charlie Tangora
@@ -933,7 +931,7 @@ static BOOL GifEnd( struct UIGIFWriter* writer )
 @implementation UIAnimatedGIF
 
 + (instancetype) animatedGIFWithUTF8String:(char *) filename
-                            bitmapSize:(struct MulleIntegerSize) bitmapSize
+                            bitmapSize:(CGPixelSize) bitmapSize
                          animationRate:(mulle_relativetime_t) animationRate
                                   loop:(BOOL) loop
 {
@@ -945,7 +943,7 @@ static BOOL GifEnd( struct UIGIFWriter* writer )
 
 
 - (instancetype) initWithUTF8String:(char *) filename
-                         bitmapSize:(struct MulleIntegerSize) bitmapSize
+                         bitmapSize:(CGPixelSize) bitmapSize
                       animationRate:(mulle_relativetime_t) animationRate
                               loop:(BOOL) loop
 {
@@ -1050,7 +1048,7 @@ static BOOL GifEnd( struct UIGIFWriter* writer )
 - (BOOL) writeToGIFUTF8String:(char *) filename
 {
    UIAnimatedGIF              *gif;
-   struct MulleIntegerSize    bitmapSize;
+   CGPixelSize    bitmapSize;
    BOOL                       rval;
 
    bitmapSize = [self bitmapSize];
@@ -1064,16 +1062,6 @@ static BOOL GifEnd( struct UIGIFWriter* writer )
    if( (rval = [self writeToAnimatedGIF:gif]))
       rval = [gif close];
    return( rval);
-}
-
-@end
-
-
-@implementation CGImage( GIFWriter)
-
-- (BOOL) writeToGIFUTF8String:(char *) filename
-{
-   return( [[self bitmapImage] writeToGIFUTF8String:filename]);
 }
 
 @end

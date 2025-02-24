@@ -37,8 +37,6 @@
 
 #import "import-private.h"
 
-#import "CGImage+UIBitmapImage.h"
-
 
 @implementation UIBitmapImage ( BMPWriter)
 
@@ -65,11 +63,3 @@
 @end
 
 
-@implementation CGImage( BMPWriter)
-
-- (BOOL) writeToBMPUTF8String:(char *) filename
-{
-   return( [[self bitmapImage] writeToBMPUTF8String:filename]);
-}
-
-@end
