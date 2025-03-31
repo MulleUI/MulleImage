@@ -1,8 +1,8 @@
-# 📸 MulleUIImage
+# 📸 MulleImage
 
-#### 📸 MulleUIImage defines UIImage and provides some image file formats
+#### 📸 MulleImage defines UIImage and provides some image file formats
 
-MulleUIImage depends on mulle-gfx and MulleObjC. As such it does not need
+MulleImage depends on mulle-gfx and MulleObjC. As such it does not need
 OpenGL or any windowing/graphcis system.
 
 It can load and write a variety of graphics formats. Its convenient, but
@@ -22,22 +22,22 @@ apt-get install libbz2-dev
 
 ## Add
 
-Use [mulle-sde](//github.com/mulle-sde) to add MulleUIImage to your project:
+Use [mulle-sde](//github.com/mulle-sde) to add MulleImage to your project:
 
 ``` console
-mulle-sde dependency add --c --github MulleUI MulleUIImage
+mulle-sde dependency add --c --github MulleUI MulleImage
 ```
 
 ## Install
 
 ### mulle-sde
 
-Use [mulle-sde](//github.com/mulle-sde) to build and install MulleUIImage
+Use [mulle-sde](//github.com/mulle-sde) to build and install MulleImage
 and all its dependencies:
 
 ```
 mulle-sde install --prefix /usr/local \
-   https://github.com/MulleUI/MulleUIImage/archive/latest.tar.gz
+   https://github.com/MulleUI/MulleImage/archive/latest.tar.gz
 ```
 
 ### Manual Installation

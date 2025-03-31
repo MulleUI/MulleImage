@@ -1,6 +1,6 @@
 //
 //  UIBitmapImage.m
-//  MulleUIImage
+//  MulleImage
 //
 //  Copyright (c) 2021 Nat! - Mulle kybernetiK.
 //  Copyright (c) 2021 Codeon GmbH.
@@ -59,21 +59,29 @@ static const struct mulle_allocator    stbi_allocator;
 
 
 + (instancetype) imageWithBitmap:(struct CGBitmap) bitmap
-                    freeWhenDone:(BOOL) flag
+                   freeWhenDone:(BOOL) flag
 {
-   return( [[[self alloc] initWithBitmap:bitmap
-                            freeWhenDone:flag] autorelease]);
+   UIBitmapImage *obj;
+
+   obj = [self alloc];
+   obj = [obj initWithBitmap:bitmap
+                freeWhenDone:flag];
+   obj = [obj autorelease];
+   return(obj);
 }
 
-
-
 + (instancetype) imageWithBytes:(void *) bytes
-                     bitmapInfo:(struct CGBitmapInfo) bitmapInfo
-                      allocator:(struct mulle_allocator *) allocator
+                    bitmapInfo:(struct CGBitmapInfo) bitmapInfo
+                     allocator:(struct mulle_allocator *) allocator
 {
-   return( [[[self alloc] initWithBytes:bytes
-                             bitmapInfo:bitmapInfo
-                              allocator:allocator] autorelease]);
+   UIBitmapImage *obj;
+
+   obj = [self alloc];
+   obj = [obj initWithBytes:bytes
+                 bitmapInfo:bitmapInfo
+                  allocator:allocator];
+   obj = [obj autorelease];
+   return(obj);
 }
 
 

@@ -76,10 +76,10 @@ if( CREATE_OBJC_LOADER_INC)
 
    # The preferred way:
    #
-   # _1_MulleUIImage is an object library (a collection of files).
-   # _2_MulleUIImage is the loader with OBJC_LOADER_INC.
+   # _1_MulleImage is an object library (a collection of files).
+   # _2_MulleImage is the loader with OBJC_LOADER_INC.
    #
-   # Produce a static library _3_MulleUIImage from _1_MulleUIImage
+   # Produce a static library _3_MulleImage from _1_MulleImage
    # to feed into MULLE_OBJC_LOADER_TOOL.
    #
    # The static library is, so that the commandline doesn't overflow for

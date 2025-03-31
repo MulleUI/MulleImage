@@ -27,9 +27,9 @@
    sourcetree, then you don't need it.
  */
 
-#import "_MulleUIImage-import.h"
-#ifndef MULLE_UI_IMAGE_EXTERN_GLOBAL
-# define MULLE_UI_IMAGE_EXTERN_GLOBAL MULLE_C_EXTERN_GLOBAL
+#import "_MulleImage-import.h"
+#ifndef MULLE_IMAGE_EXTERN_GLOBAL
+# define MULLE_IMAGE_EXTERN_GLOBAL MULLE_C_EXTERN_GLOBAL
 #endif
 
 

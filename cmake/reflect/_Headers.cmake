@@ -11,17 +11,17 @@ endif()
 # contents are derived from the file locations
 
 set( INCLUDE_DIRS
-nanosvg/src
-src
 src/reflect
+src
+nanosvg/src
 )
 
 #
 # contents selected with patternfile ??-header--private-generated-headers
 #
 set( PRIVATE_GENERATED_HEADERS
-src/reflect/_MulleUIImage-import-private.h
-src/reflect/_MulleUIImage-include-private.h
+src/reflect/_MulleImage-import-private.h
+src/reflect/_MulleImage-include-private.h
 )
 
 #
@@ -35,10 +35,10 @@ src/import-private.h
 # contents selected with patternfile ??-header--public-generated-headers
 #
 set( PUBLIC_GENERATED_HEADERS
-src/reflect/_MulleUIImage-export.h
-src/reflect/_MulleUIImage-import.h
-src/reflect/_MulleUIImage-include.h
-src/reflect/_MulleUIImage-provide.h
+src/reflect/_MulleImage-export.h
+src/reflect/_MulleImage-import.h
+src/reflect/_MulleImage-include.h
+src/reflect/_MulleImage-provide.h
 )
 
 #
@@ -54,8 +54,8 @@ src/import.h
 set( PUBLIC_HEADERS
 nanosvg/src/nanosvg.h
 nanosvg/src/nanosvgrast.h
-src/MulleObjCLoader+MulleUIImage.h
-src/MulleUIImage.h
+src/MulleImage.h
+src/MulleObjCLoader+MulleImage.h
 src/UIBitmapImage+BMPWriter.h
 src/UIBitmapImage+GIFWriter.h
 src/UIBitmapImage+PNGWriter.h

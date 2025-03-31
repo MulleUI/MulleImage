@@ -220,6 +220,54 @@ UIImageDataEncoding   UIImageDataEncodingFromCData( struct mulle_data data)
 }
 
 
++ (instancetype) imageWithFileCData:(struct mulle_data) data
+                          allocator:(struct mulle_allocator *) allocator
+{
+   UIImage *obj;
+
+   obj = [self alloc];
+   obj = [obj initWithFileCData:data
+                      allocator:allocator];
+   obj = [obj autorelease];
+   return(obj);
+}
+
+
++ (instancetype) imageWithFileCData:(struct mulle_data) data
+                      sharingObject:(id) sharingObject
+{
+   UIImage *obj;
+
+   obj = [self alloc];
+   obj = [obj initWithFileCData:data
+                  sharingObject:sharingObject];
+   obj = [obj autorelease];
+   return(obj);
+}
+
+
++ (instancetype) imageWithContentsOfFileUTF8String:(char *) s
+{
+   UIImage *obj;
+
+   obj = [self alloc];
+   obj = [obj initWithContentsOfFileUTF8String:s];
+   obj = [obj autorelease];
+   return(obj);
+}
+
+
++ (instancetype) imageWithContentsOfFileCString:(char *) s
+{
+   UIImage *obj;
+
+   obj = [self alloc];
+   obj = [obj initWithContentsOfFileCString:s];
+   obj = [obj autorelease];
+   return(obj);
+}
+
+
 - (instancetype) initWithFileCData:(struct mulle_data) data
                      sharingObject:(id) sharingObject
                          allocator:(struct mulle_allocator *) allocator
@@ -245,22 +293,6 @@ UIImageDataEncoding   UIImageDataEncodingFromCData( struct mulle_data data)
 }
 
 
-+ (instancetype) imageWithFileCData:(struct mulle_data) data
-                          allocator:(struct mulle_allocator *) allocator
-{
-   return( [[[self alloc] initWithFileCData:data 
-                                  allocator:allocator] autorelease]);
-}  
-
-
-+ (instancetype) imageWithFileCData:(struct mulle_data) data
-                      sharingObject:(id) sharingObject
-{
-   return( [[[self alloc] initWithFileCData:data 
-                              sharingObject:sharingObject] autorelease]);
-}  
-
-
 - (instancetype) initWithFileCData:(struct mulle_data) data
                          allocator:(struct mulle_allocator *) allocator
 {
@@ -278,17 +310,6 @@ UIImageDataEncoding   UIImageDataEncodingFromCData( struct mulle_data data)
                          allocator:NULL]);
 }
 
-
-+ (instancetype) imageWithContentsOfFileUTF8String:(char *) s
-{
-   return( [[[self alloc] initWithContentsOfFileUTF8String:s] autorelease]);
-}
-
-
-+ (instancetype) imageWithContentsOfFileCString:(char *) s
-{
-   return( [[[self alloc] initWithContentsOfFileCString:s] autorelease]);
-}
 
 
 // MEMO: progressive image loading

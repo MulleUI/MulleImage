@@ -1,4 +1,4 @@
-#import <MulleUIImage/MulleUIImage.h>
+#import <MulleImage/MulleImage.h>
 
 
 int   main( int argc, char *argv[])

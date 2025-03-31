@@ -1,6 +1,6 @@
 //
 //  UIBitmapImage.m
-//  MulleUIImage
+//  MulleImage
 //
 //  Copyright (c) 2021 Nat! - Mulle kybernetiK.
 //  Copyright (c) 2021 Codeon GmbH.
@@ -92,7 +92,9 @@
    //
    // We assume combinations are pretty much the same always, so we only
    // cache a few different textureFlags combination for each context.
-   //
+   // So we _imageFlag_index[ n] contains a textureFlags value, if the
+   // textureFlags value matches, the index is then used to get the right
+   // _context_map index. This then maps the image for the right context.
    mulle_thread_mutex_t       _lock;
    int                        _n_imageFlag_index;
    int                        _imageFlag_index[ UIBitmapImageNumberOfContextMappings];

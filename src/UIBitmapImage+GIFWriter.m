@@ -1,6 +1,6 @@
 //
 //  UIBitmapImage+struct UIGIFWriter.m
-//  MulleUIImage
+//  MulleImage
 //
 //  Copyright (c) 2022 Nat! - Mulle kybernetiK.
 //  Copyright (c) 2022 Codeon GmbH.
@@ -931,14 +931,19 @@ static BOOL GifEnd( struct UIGIFWriter* writer )
 @implementation UIAnimatedGIF
 
 + (instancetype) animatedGIFWithUTF8String:(char *) filename
-                            bitmapSize:(CGPixelSize) bitmapSize
-                         animationRate:(mulle_relativetime_t) animationRate
-                                  loop:(BOOL) loop
+                               bitmapSize:(CGPixelSize) bitmapSize
+                            animationRate:(mulle_relativetime_t) animationRate
+                                     loop:(BOOL) loop
 {
-   return( [[[self alloc] initWithUTF8String:filename
-                                                bitmapSize:bitmapSize
-                                             animationRate:animationRate
-                                                      loop:loop] autorelease]);
+   UIAnimatedGIF *obj;
+
+   obj = [self alloc];
+   obj = [obj initWithUTF8String:filename
+                       bitmapSize:bitmapSize
+                    animationRate:animationRate
+                             loop:loop];
+   obj = [obj autorelease];
+   return(obj);
 }
 
 
