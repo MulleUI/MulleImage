@@ -75,14 +75,12 @@ typedef UIImageDataEncoding   UIImageDataDetector( struct mulle_data data);
 }
 
 + (instancetype) imageWithContentsOfFileUTF8String:(char *) s;
-+ (instancetype) imageWithContentsOfFileCString:(char *) s;
 + (instancetype) imageWithFileCData:(struct mulle_data) data
                           allocator:(struct mulle_allocator *) allocator;
 + (instancetype) imageWithFileCData:(struct mulle_data) data
                      sharingObject:(id) sharingObject;
 
 - (instancetype) initWithContentsOfFileUTF8String:(char *) s;
-- (instancetype) initWithContentsOfFileCString:(char *) s;
 
 // if allocator is NULL, data will not be freed
 // otherwise allocator will be used to free. Use &mulle_allocator_stdlib

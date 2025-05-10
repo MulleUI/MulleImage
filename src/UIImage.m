@@ -257,17 +257,6 @@ UIImageDataEncoding   UIImageDataEncodingFromCData( struct mulle_data data)
 }
 
 
-+ (instancetype) imageWithContentsOfFileCString:(char *) s
-{
-   UIImage *obj;
-
-   obj = [self alloc];
-   obj = [obj initWithContentsOfFileCString:s];
-   obj = [obj autorelease];
-   return(obj);
-}
-
-
 - (instancetype) initWithFileCData:(struct mulle_data) data
                      sharingObject:(id) sharingObject
                          allocator:(struct mulle_allocator *) allocator
@@ -348,13 +337,14 @@ UIImageDataEncoding   UIImageDataEncodingFromCData( struct mulle_data data)
 }
 
 
-- (instancetype) initWithContentsOfFileCString:(char *) filename
+- (instancetype) initWithContentsOfFileUTF8String:(char *) filename
 {
    FILE                     *fp;
    ssize_t                  actual_length;
    struct mulle_data        data;
    struct mulle_allocator   *allocator;
 
+   // TODO: need to use system encoding here
    fp = fopen( filename, "r");
    if( ! fp)
    {
@@ -389,12 +379,6 @@ UIImageDataEncoding   UIImageDataEncodingFromCData( struct mulle_data data)
    return( [self initWithFileCData:data
                      sharingObject:nil
                          allocator:allocator]);
-}
-
-
-- (instancetype) initWithContentsOfFileUTF8String:(char *) filename
-{
-   return( [self initWithContentsOfFileCString:filename]);
 }
 
 
