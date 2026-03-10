@@ -58,6 +58,8 @@ static const struct mulle_allocator    stbi_allocator;
 }
 
 
+
+
 + (instancetype) imageWithBitmap:(struct CGBitmap) bitmap
                    freeWhenDone:(BOOL) flag
 {
@@ -70,9 +72,10 @@ static const struct mulle_allocator    stbi_allocator;
    return(obj);
 }
 
+
 + (instancetype) imageWithBytes:(void *) bytes
-                    bitmapInfo:(struct CGBitmapInfo) bitmapInfo
-                     allocator:(struct mulle_allocator *) allocator
+                     bitmapInfo:(struct CGBitmapInfo) bitmapInfo
+                      allocator:(struct mulle_allocator *) allocator
 {
    UIBitmapImage *obj;
 
@@ -84,6 +87,47 @@ static const struct mulle_allocator    stbi_allocator;
    return(obj);
 }
 
+//
+// As we are immutable, what is the point ?
+//
+// + (instancetype) imageWithBitmap:(struct CGBitmap) bitmap
+//                    sharingObject:(id) sharingObject;
+// {
+//    UIBitmapImage *obj;
+//
+//    obj = [self alloc];
+//    obj = [obj initWithBitmap:bitmap
+//                sharingObject:sharingObject];
+//    obj = [obj autorelease];
+//    return(obj);
+// }
+//
+// - (instancetype) initWithBitmap:(struct CGBitmap) bitmap
+//                   sharingObject:(id) sharingObject;
+// {
+//    if( CGBitmapIsNull( bitmap))
+//    {
+//       [self release];
+//       return( nil);
+//    }
+//
+//    assert( bitmap.info.size.height >= 1);
+//    assert( bitmap.info.size.width >= 1);
+//    assert( sharingObject);  // otherwise would leak
+//
+//    _bitmap              = bitmap;
+//    _bitmapSharingObject = [sharingObject retain];
+//    // _bitmap.allocator = NULL;
+//
+//    mulle_thread_mutex_init( &_lock);
+//
+// // we don't need to do this, as its just a memset 0
+// //   for( i = 0; i < 0x4ß; i++)
+// //   _mulle__pointermap_init( &_context_map[ i], 0, MulleObjCInstanceGetAllocator( self));
+//
+//    return( self);
+// }
+//
 
 - (instancetype) initWithBitmap:(struct CGBitmap) bitmap
                    freeWhenDone:(BOOL) flag
@@ -164,6 +208,24 @@ static const struct mulle_allocator    stbi_allocator;
 }
 
 
+// Handled by UIImage
+// + (instancetype) imageWithFileCData:(struct mulle_data) data
+//                       sharingObject:(id) sharingObject
+//                           allocator:(struct mulle_allocator *) allocator
+// {
+//    return( [[self newWithFileCData:data
+//                      sharingObject:sharingObject
+//                          allocator:allocator] autorelease])
+// }
+//
+
+// its assumed that we are immutable, so return self
+- (id) copy
+{
+   return( self);
+}
+
+
 //
 // -finalize
 //
@@ -176,6 +238,9 @@ static const struct mulle_allocator    stbi_allocator;
       stbi_image_free( _bitmap.bytes);
    else
       CGBitmapDone( _bitmap);
+
+   // Handled by UIImage
+   //[_fileDataSharingObject release];
 
    mulle_thread_mutex_done( &_lock);
 

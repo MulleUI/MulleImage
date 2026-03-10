@@ -12,6 +12,7 @@ endif()
 
 set( INCLUDE_DIRS
 src/reflect
+src/generic
 src
 nanosvg/src
 )
@@ -28,7 +29,7 @@ src/reflect/_MulleImage-include-private.h
 # contents selected with patternfile ??-header--private-generic-headers
 #
 set( PRIVATE_GENERIC_HEADERS
-src/import-private.h
+src/generic/import-private.h
 )
 
 #
@@ -45,7 +46,7 @@ src/reflect/_MulleImage-provide.h
 # contents selected with patternfile ??-header--public-generic-headers
 #
 set( PUBLIC_GENERIC_HEADERS
-src/import.h
+src/generic/import.h
 )
 
 #
@@ -55,7 +56,7 @@ set( PUBLIC_HEADERS
 nanosvg/src/nanosvg.h
 nanosvg/src/nanosvgrast.h
 src/MulleImage.h
-src/MulleObjCLoader+MulleImage.h
+src/MulleObjCDeps+MulleImage.h
 src/UIBitmapImage+BMPWriter.h
 src/UIBitmapImage+GIFWriter.h
 src/UIBitmapImage+PNGWriter.h

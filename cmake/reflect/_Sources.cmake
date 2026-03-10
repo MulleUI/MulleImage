@@ -23,5 +23,5 @@ src/UISVGImage.m
 # contents selected with patternfile ??-source--stage2-sources
 #
 set( STAGE2_SOURCES
-src/MulleObjCLoader+MulleImage.m
+src/MulleObjCDeps+MulleImage.m
 )

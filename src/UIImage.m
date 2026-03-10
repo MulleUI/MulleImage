@@ -53,17 +53,29 @@ static UIImageDataEncoding   jpg_detector( struct mulle_data data)
 {
    uint8_t          *start;
    uint8_t          *end;
+   uint8_t          *sentinel;
 
    start = data.bytes;
    end   = &start[ data.length];
 
-   if( data.length >= 100)
+   if( data.length < 100)
+      return( UIImageDataEncodingUnknown);
+   if( start[ 0] != 0xFF || start[ 1] != 0xD8)
+      return( UIImageDataEncodingUnknown);
+
+   // also check end
+   sentinel = start + 2;
+   // some (?) JPGs have a bit of garbage behind the end marker
+   // like a linefeed, doesnt seem to faze most JPG readers
+   while( end > sentinel)
    {
-      if( start[ 0] == 0xFF && start[ 1] == 0xD8 &&
-            end[ -2] == 0xFF && end[ -1] == 0xD9)
+      if( end[ -1] == 0xD9)
       {
-         return( UIImageDataEncodingJPG);
+         if( end[ -2] == 0xFF)
+            return( UIImageDataEncodingJPG);
+         break;
       }
+      --end;
    }
    return( UIImageDataEncodingUnknown);
 }
@@ -269,7 +281,7 @@ UIImageDataEncoding   UIImageDataEncodingFromCData( struct mulle_data data)
    encoding = UIImageDataEncodingFromCData( data);
    if( encoding == UIImageDataEncodingUnknown)
    {
-      fprintf( stderr, "Can't figure out data format for image\n");
+      mulle_fprintf( stderr, "Can't figure out data format for image\n");
       [self release];
       return( nil);
    }
@@ -396,6 +408,13 @@ UIImageDataEncoding   UIImageDataEncodingFromCData( struct mulle_data data)
 {
    return( _fileEncoding);
 }
+
+
+- (BOOL) isMultiSample
+{
+   return( NO);
+}
+
 
 @end
 

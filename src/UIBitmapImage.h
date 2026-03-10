@@ -78,13 +78,13 @@
 //
 // UIBitmapImage can be used by multiple contexts, it will create
 // a CGTextureImage on demand.
-// TODO: need a lock for context_map and imageFlag
 //
 #define UIBitmapImageNumberOfContextMappings  4
 
-@interface UIBitmapImage : UIImage < MulleObjCThreadSafe>
+@interface UIBitmapImage : UIImage < MulleObjCThreadSafe, NSCopying>
 {
    struct CGBitmap            _bitmap;
+   // id                      _bitmapSharingObject;
 
    //
    // currently there are 64 imageflag combination, each will yield a
@@ -92,7 +92,7 @@
    //
    // We assume combinations are pretty much the same always, so we only
    // cache a few different textureFlags combination for each context.
-   // So we _imageFlag_index[ n] contains a textureFlags value, if the
+   // So _imageFlag_index[ n] contains a textureFlags value, if the
    // textureFlags value matches, the index is then used to get the right
    // _context_map index. This then maps the image for the right context.
    mulle_thread_mutex_t       _lock;
@@ -109,6 +109,14 @@
 + (instancetype) imageWithBitmap:(struct CGBitmap) bitmap
                     freeWhenDone:(BOOL) flag;
 
+// the bitmap data is owned by sharingObject
+// we can reuse it and retain sharingObject for our lifetime
+// MEMO: as we are immutable, this is not that useful...
+// + (instancetype) imageWithBitmap:(struct CGBitmap) bitmap
+//                    sharingObject:(id) sharingObject;
+// - (instancetype) initWithBitmap:(struct CGBitmap) bitmap
+//                    sharingObject:(id) sharingObject;
+
 // if allocator is NULL, then no free on release
 + (instancetype) imageWithBytes:(void *) bytes
                      bitmapInfo:(struct CGBitmapInfo) bitmapInfo
@@ -117,6 +125,8 @@
 + (instancetype) newWithFileCData:(struct mulle_data) data
                     sharingObject:(id) sharingObject
                         allocator:(struct mulle_allocator *) allocator;
+
+
 
 - (instancetype) initWithBitmap:(struct CGBitmap) bitmap
                    freeWhenDone:(BOOL) flag;

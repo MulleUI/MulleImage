@@ -60,7 +60,6 @@ typedef UIImageDataEncoding   UIImageDataDetector( struct mulle_data data);
 // If you want to load decoded bitmap data, use UIBitmapImage
 // directly (see BitmapBytes method) and create an UIImage with it.
 //
-//
 // UIImage is actually a classcluster. You get either a UIBitmapImage
 // or a UISVGImage back (currently). Classcluster subclasses do not gain
 // MulleObjCThreadSafe functionality, so you need to mark each subclass with
@@ -72,13 +71,15 @@ typedef UIImageDataEncoding   UIImageDataDetector( struct mulle_data data);
    struct mulle_data        _fileData;
    struct mulle_allocator   *_fileDataAllocator;
    UIImageDataEncoding      _fileEncoding;
+
+   // MEMO: maybe remember fileUTF8String ?
 }
 
 + (instancetype) imageWithContentsOfFileUTF8String:(char *) s;
 + (instancetype) imageWithFileCData:(struct mulle_data) data
                           allocator:(struct mulle_allocator *) allocator;
 + (instancetype) imageWithFileCData:(struct mulle_data) data
-                     sharingObject:(id) sharingObject;
+                      sharingObject:(id) sharingObject;
 
 - (instancetype) initWithContentsOfFileUTF8String:(char *) s;
 
@@ -97,6 +98,7 @@ typedef UIImageDataEncoding   UIImageDataDetector( struct mulle_data data);
 + (void) addImageDataDetector:(UIImageDataDetector) detector;
 
 - (UIImageDataEncoding) fileEncoding;
+- (BOOL) isMultiSample;  // default NO
 
 @end
 
