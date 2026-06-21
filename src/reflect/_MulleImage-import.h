@@ -13,7 +13,7 @@
 
 // To remove the following dependency (headers and library) completely:
 //   `mulle-sde dependency remove MulleObjC`
-// (Use 4D68E0B2-63F9-47A9-80C5-527572183EAA instead of MulleObjC, if there are duplicate entries)
+// (Use AF5587A8-4315-4BA2-ABD9-782559C6AD4E instead of MulleObjC, if there are duplicate entries)
 //
 // You can tweak the following #import with these commands:
 //    remove #import      : `mulle-sde dependency mark MulleObjC no-header`

@@ -15,7 +15,6 @@
 
 #include "nanosvg.h"
 #include "nanosvgrast.h"
-#include "stb_image_write.h"
 
 
 #endif

@@ -5,34 +5,7 @@
 
 #import "import-private.h"
 
-#include <zlib.h>
-
-// stolen from https://github.com/DanielGibson/stb/commit/1dae231b1ec01b403a937ffe04421ca4e287efc2
-static unsigned char  *compress_for_stbiw( unsigned char *data,
-                                           int data_len,
-                                           int *out_len,
-                                           int quality)
-{
-   uLongf          bufSize = compressBound( data_len);
-   unsigned char   *buf = malloc(bufSize);
-
-   if( buf == NULL)
-      return( buf);
-
-   if( compress2( buf, &bufSize, data, data_len, quality) != Z_OK)
-   {
-      free( buf);
-      return( NULL);
-   }
-   *out_len = bufSize;
-
-   return( buf);
-}
-
-// stb_image is owned by mulle-bitmap, but we own stb_image_write
-#define STBIW_ZLIB_COMPRESS compress_for_stbiw
-#define STB_IMAGE_WRITE_IMPLEMENTATION
-#include "stb_image_write.h"
+#include <stb_image_write.h>
 
 
 @implementation UIBitmapImage ( PNGWriter)

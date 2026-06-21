@@ -111,7 +111,7 @@ static struct
    mulle_thread_mutex_t       _lock;
    struct mulle__structarray  _detectors;
    struct mulle__pointermap   _encodingMap;
-} Self;
+} ClassStatic;
 
 
 + (void) load
@@ -119,27 +119,27 @@ static struct
    struct mulle_allocator  *allocator;
    struct decoder_entry    entry;
 
-   mulle_thread_mutex_init( &Self._lock);
+   mulle_thread_mutex_init( &ClassStatic._lock);
 
    allocator = MulleObjCClassGetAllocator( self);
 
-   _mulle__structarray_init( &Self._detectors,
+   _mulle__structarray_init( &ClassStatic._detectors,
                              sizeof( struct decoder_entry),
                              alignof( struct decoder_entry),
                              16,
                              allocator);
-   _mulle__pointermap_init( &Self._encodingMap,
+   _mulle__pointermap_init( &ClassStatic._encodingMap,
                             16,
                             allocator);
 
    entry.detector = png_detector;
-   _mulle__structarray_add( &Self._detectors, &entry, allocator);
+   _mulle__structarray_add( &ClassStatic._detectors, &entry, allocator);
    entry.detector = svg_detector;
-   _mulle__structarray_add( &Self._detectors, &entry, allocator);
+   _mulle__structarray_add( &ClassStatic._detectors, &entry, allocator);
    entry.detector = jpg_detector;
-   _mulle__structarray_add( &Self._detectors, &entry, allocator);
+   _mulle__structarray_add( &ClassStatic._detectors, &entry, allocator);
    entry.detector = bmp_detector;
-   _mulle__structarray_add( &Self._detectors, &entry, allocator);
+   _mulle__structarray_add( &ClassStatic._detectors, &entry, allocator);
 }
 
 
@@ -149,10 +149,10 @@ static struct
 
    allocator = MulleObjCClassGetAllocator( self);
 
-   _mulle__structarray_done( &Self._detectors, allocator);
-   _mulle__pointermap_done( &Self._encodingMap, allocator);
+   _mulle__structarray_done( &ClassStatic._detectors, allocator);
+   _mulle__pointermap_done( &ClassStatic._encodingMap, allocator);
 
-   mulle_thread_mutex_done( &Self._lock);
+   mulle_thread_mutex_done( &ClassStatic._lock);
 }
 
 
@@ -167,9 +167,9 @@ static struct
    allocator = MulleObjCInstanceGetAllocator( self);
    entry.detector = detector;
 
-   mulle_thread_mutex_do( Self._lock)
+   mulle_thread_mutex_do( ClassStatic._lock)
    {
-      _mulle__structarray_add( &Self._detectors, &entry, allocator);
+      _mulle__structarray_add( &ClassStatic._detectors, &entry, allocator);
    }
 }
 
@@ -179,10 +179,10 @@ UIImageDataEncoding   UIImageDataEncodingFromCData( struct mulle_data data)
    struct decoder_entry  *entry;
    UIImageDataEncoding   encoding;
 
-   mulle_thread_mutex_do( Self._lock)
+   mulle_thread_mutex_do( ClassStatic._lock)
    {
       encoding = UIImageDataEncodingUnknown;
-      mulle__structarray_for( &Self._detectors, entry)
+      mulle__structarray_for( &ClassStatic._detectors, entry)
       {
          encoding = (*entry->detector)( data);
          if( encoding != UIImageDataEncodingUnknown)
@@ -200,9 +200,9 @@ UIImageDataEncoding   UIImageDataEncodingFromCData( struct mulle_data data)
    struct mulle_allocator   *allocator;
 
    allocator = MulleObjCInstanceGetAllocator( self);
-   mulle_thread_mutex_do( Self._lock)
+   mulle_thread_mutex_do( ClassStatic._lock)
    {
-      mulle__pointermap_set( &Self._encodingMap,
+      mulle__pointermap_set( &ClassStatic._encodingMap,
                              (void *) encoding,
                              cls,
                              allocator);
@@ -214,9 +214,9 @@ UIImageDataEncoding   UIImageDataEncodingFromCData( struct mulle_data data)
 {
    Class    cls;
 
-   mulle_thread_mutex_do( Self._lock)
+   mulle_thread_mutex_do( ClassStatic._lock)
    {
-      cls = mulle__pointermap_get( &Self._encodingMap, (void *) encoding);
+      cls = mulle__pointermap_get( &ClassStatic._encodingMap, (void *) encoding);
    }
    if( cls)
       return( cls);
