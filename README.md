@@ -1,68 +1,90 @@
-# 📸 MulleImage
+# MulleImage
 
 #### 📸 MulleImage defines UIImage and provides some image file formats
 
-MulleImage depends on mulle-gfx and MulleObjC. As such it does not need
-OpenGL or any windowing/graphcis system.
 
-It can load and write a variety of graphics formats. Its convenient, but
-likely not the fastest option around.
+# 📸 MulleUIImage
 
+#### 📸 MulleUIImage defines UIImage and provides some image file formats
 
 
 
-## Dependencies 
 
-### Debian
 
-```
-apt-get install libbz2-dev
-```
+| Release Version                                       | Release Notes  | AI Documentation
+|-------------------------------------------------------|----------------|---------------
+| ![Mulle kybernetiK tag](https://img.shields.io/github/tag/MulleUI/MulleImage.svg) [![Build Status](https://github.com/MulleUI/MulleImage/workflows/CI/badge.svg)](//github.com/MulleUI/MulleImage/actions) | [RELEASENOTES](RELEASENOTES.md) | [DeepWiki for MulleImage](https://deepwiki.com/MulleUI/MulleImage)
+
+
+
+
+
+
+### You are here
+
+![Overview](overview.dot.svg)
+
+
+
 
 
 ## Add
 
 Use [mulle-sde](//github.com/mulle-sde) to add MulleImage to your project:
 
-``` console
-mulle-sde dependency add --c --github MulleUI MulleImage
+``` sh
+mulle-sde add github:MulleUI/MulleImage
 ```
+
+To only add the sources of MulleImage with dependency
+sources use [clib](https://github.com/clibs/clib):
+
+
+``` sh
+clib install --out src/MulleUI MulleUI/MulleImage
+```
+
+Add `-isystem src/MulleUI` to your `CFLAGS` and compile all the sources that were downloaded with your project.
+
 
 ## Install
 
-### mulle-sde
+Use [mulle-sde](//github.com/mulle-sde) to build and install MulleImage and all dependencies:
 
-Use [mulle-sde](//github.com/mulle-sde) to build and install MulleImage
-and all its dependencies:
-
-```
+``` sh
 mulle-sde install --prefix /usr/local \
    https://github.com/MulleUI/MulleImage/archive/latest.tar.gz
 ```
 
-### Manual Installation
-
+### Legacy Installation
 
 Install the requirements:
 
-Requirements                                      | Description
---------------------------------------------------|-----------------------
-[some-requirement](//github.com/some/requirement) | Some requirement
+| Requirements                                 | Description
+|----------------------------------------------|-----------------------
+| [MulleObjC](https://github.com/mulle-objc/MulleObjC)             | 💎 A collection of Objective-C root classes for mulle-objc
+| [mulle-gfx](https://github.com/mulle-gfx/mulle-gfx)             | 
+| [mulle-objc-list](https://github.com/mulle-objc/mulle-objc-list)             | 📒 Lists mulle-objc runtime information contained in executables.
 
-Install into `/usr/local`:
+Download the latest [tar](https://github.com/MulleUI/MulleImage/archive/refs/tags/latest.tar.gz) or [zip](https://github.com/MulleUI/MulleImage/archive/refs/tags/latest.zip) archive and unpack it.
 
+Install **MulleImage** into `/usr/local` with [cmake](https://cmake.org):
+
+``` sh
+PREFIX_DIR="/usr/local"
+cmake -B build                               \
+      -DMULLE_SDK_PATH="${PREFIX_DIR}"       \
+      -DCMAKE_INSTALL_PREFIX="${PREFIX_DIR}" \
+      -DCMAKE_PREFIX_PATH="${PREFIX_DIR}"    \
+      -DCMAKE_BUILD_TYPE=Release &&
+cmake --build build --config Release &&
+cmake --install build --config Release
 ```
-mkdir build 2> /dev/null
-(
-   cd build ;
-   cmake -DCMAKE_INSTALL_PREFIX=/usr/local \
-         -DCMAKE_PREFIX_PATH=/usr/local \
-         -DCMAKE_BUILD_TYPE=Release .. ;
-   make install
-)
-```
 
-### Steal
 
-Read [STEAL.md](//github.com/mulle-c11/dox/STEAL.md) on how to steal the
-source code and incorporate it in your own projects.
+## Author
+
+[Nat!](https://mulle-kybernetik.com/weblog) for Mulle kybernetiK  
+
+
+
