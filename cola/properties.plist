@@ -1,0 +1,58 @@
+{
+   project =
+   {
+      description="📸 MulleImage defines UIImage and provides some image file formats";
+      domain="github";
+      language="c";
+      dialect="objc";
+      name="MulleImage";
+      user="MulleUI";
+      repo="MulleImage";
+      homepage="https://github.com/MulleUI/MulleUIImage";
+      license="UNLICENSED";
+   };
+   dependencies =
+   (
+      {
+         description="💎 A collection of Objective-C root classes for mulle-objc";
+         domain="github";
+         name="MulleObjC";
+         repo="MulleObjC";
+         url="https://github.com/mulle-objc/MulleObjC";
+         user="mulle-objc";
+      },
+      {
+         domain="github";
+         name="mulle-gfx";
+         repo="mulle-gfx";
+         url="https://github.com/mulle-gfx/mulle-gfx";
+         user="mulle-gfx";
+      },
+      {
+         description="📒 Lists mulle-objc runtime information contained in executables.";
+         domain="github";
+         name="mulle-objc-list";
+         repo="mulle-objc-list";
+         url="https://github.com/mulle-objc/mulle-objc-list";
+         user="mulle-objc";
+      }
+   );
+   embedded =
+   (
+      {
+         description="Nano SVG";
+         domain="github";
+         name="nanosvg";
+         repo="nanosvg";
+         url="https://github.com/MulleUI/nanosvg";
+         user="MulleUI";
+      },
+      {
+         domain="github";
+         name="src/stb_image_write.h";
+         repo="stb";
+         url="https://raw.githubusercontent.com/nothings/stb";
+         user="nothings";
+      }
+   );
+}
