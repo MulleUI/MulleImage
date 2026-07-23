@@ -8,7 +8,7 @@
       name="MulleImage";
       user="MulleUI";
       repo="MulleImage";
-      homepage="https://github.com/MulleUI/MulleUIImage";
+      homepage="https://github.com/MulleUI/MulleImage";
       license="UNLICENSED";
    };
    dependencies =

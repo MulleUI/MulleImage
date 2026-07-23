@@ -14,11 +14,16 @@ MulleImage is an Objective-C library that provides image loading, manipulation, 
 - **Memory Management Flexibility**: Supports multiple memory ownership models: borrowed memory (NULL allocator), owned memory (with allocator), and shared memory (via sharing object).
 - **File Data Retention**: UIImage can retain the original file data to avoid re-encoding when writing the same format.
 - **CGBitmap Integration**: Uses `struct CGBitmap` from `mulle-gfx` as the core bitmap representation, enabling seamless integration with graphics contexts.
-- **stb_image Backend**: Uses the stb_image library (from `mulle-bitmap`) for decoding and stb_image_write for encoding, providing broad format support with minimal dependencies.
+- **stb_image Backend**: Uses stb_image (from `mulle-bitmap` via `mulle-gfx`) for decoding bitmap formats. Uses `stb_image_write.h` (bundled as a file dependency) as a system library include for encoding PNG, BMP, and GIF. The implementation is compiled elsewhere (not inlined in MulleImage sources).
 
 ## 3. Core API & Data Structures
 
-### 3.1. `UIImage.h` - Base Image Class
+### 3.1. `MulleImage.h` - Umbrella Header
+
+- **Purpose**: Top-level import header that includes all public headers.
+- **Version Macro**: `MULLE_IMAGE_VERSION` - combined version value `((0 << 20) | (0 << 8) | 1)`.
+
+### 3.2. `UIImage.h` - Base Image Class
 
 #### `enum UIImageDataEncoding`
 - **Purpose**: Identifies image file formats using multichar constants.
@@ -29,6 +34,9 @@ MulleImage is an Objective-C library that provides image loading, manipulation, 
   - `UIImageDataEncodingJPG`: JPEG format
   - `UIImageDataEncodingBMP`: BMP format
   - `UIImageDataEncodingSVG`: SVG vector format (has `UIImageDataEncodingVector` bit set)
+
+#### Encoding Type Definitions
+- `UIImageDataDetector`: Function pointer type `UIImageDataEncoding (*)(struct mulle_data data)` used with `+addImageDataDetector:` to register custom format detectors.
 
 #### Encoding Helper Functions
 - `UIImageDataEncodingIsBitmapFormat()`: Returns true for bitmap formats
@@ -59,7 +67,7 @@ MulleImage is an Objective-C library that provides image loading, manipulation, 
 **Subclass Protocol:**
 - `-size`: Returns CGSize of image (must be implemented by subclasses)
 
-### 3.2. `UIBitmapImage.h` - Bitmap Image Class
+### 3.3. `UIBitmapImage.h` - Bitmap Image Class
 
 #### `@interface UIBitmapImage` (Concrete Subclass)
 - **Purpose**: Represents bitmap (raster) images. Immutable and thread-safe.
@@ -98,7 +106,7 @@ MulleImage is an Objective-C library that provides image loading, manipulation, 
 - `-isFullyTransparent`: Check if all alpha values are zero
 - `-copy`: Returns retained self (immutable)
 
-### 3.3. `UISVGImage.h` - SVG Vector Image Class
+### 3.4. `UISVGImage.h` - SVG Vector Image Class
 
 #### `@interface UISVGImage` (Concrete Subclass)
 - **Purpose**: Represents SVG vector images using nanosvg library.
@@ -115,7 +123,7 @@ MulleImage is an Objective-C library that provides image loading, manipulation, 
 **Core Operations:**
 - `-size`: Returns vector image dimensions as CGSize
 
-### 3.4. `UIBitmapImage+PNGWriter.h` - PNG Export Category
+### 3.5. `UIBitmapImage+PNGWriter.h` - PNG Export Category
 
 #### `@interface UIBitmapImage(PNGWriter)`
 - **Purpose**: Adds PNG writing capabilities to UIBitmapImage.
@@ -124,7 +132,7 @@ MulleImage is an Objective-C library that provides image loading, manipulation, 
 - `-PNGCData`: Returns PNG-encoded data as mulle_data (autoreleased)
 - `-writeToPNGUTF8String:`: Write PNG file to path, returns success boolean
 
-### 3.5. `UIBitmapImage+BMPWriter.h` - BMP Export Category
+### 3.6. `UIBitmapImage+BMPWriter.h` - BMP Export Category
 
 #### `@interface UIBitmapImage(BMPWriter)`
 - **Purpose**: Adds BMP writing capabilities to UIBitmapImage.
@@ -132,7 +140,7 @@ MulleImage is an Objective-C library that provides image loading, manipulation, 
 **Export Operations:**
 - `-writeToBMPUTF8String:`: Write BMP file to path, returns success boolean
 
-### 3.6. `UIBitmapImage+GIFWriter.h` - GIF Export Category
+### 3.7. `UIBitmapImage+GIFWriter.h` - GIF Export Category
 
 #### `@interface UIAnimatedGIF`
 - **Purpose**: Creates animated GIF files by writing multiple frames sequentially.
@@ -140,9 +148,9 @@ MulleImage is an Objective-C library that provides image loading, manipulation, 
   - `_writer`: Internal GIF writer state
 
 **Properties:**
-- `@property bitmapSize`: Dimensions of each frame
+- `@property bitmapSize`: Dimensions of each frame (CGPixelSize)
 - `@property animationRate`: Time between frames (mulle_relativetime_t)
-- `@property isDithering`: Enable/disable dithering
+- `@property dithering`: Enable/disable dithering (BOOL, getter=isDithering)
 
 **Lifecycle:**
 - `+animatedGIFWithUTF8String:bitmapSize:animationRate:loop:`: Create animated GIF writer
@@ -408,16 +416,12 @@ MulleImage is an Objective-C library that provides image loading, manipulation, 
 
 ## 7. Dependencies
 
-MulleImage has the following direct dependencies:
+MulleImage has the following direct `mulle-sde` dependencies (from `.mulle/etc/sourcetree/config`):
 
 - **MulleObjC**: Foundation Objective-C runtime and classes (NSObject, protocols, etc.)
-- **mulle-gfx**: Graphics primitives library providing `CGBitmap`, `CGBitmapInfo`, `CGSize`, `CGPixelSize`, and related structures
-- **nanosvg**: Third-party SVG parsing library (header-only, bundled)
-- **stb_image_write**: Single-header image writing library for PNG/BMP/GIF (bundled in src/)
+- **mulle-gfx**: Graphics primitives library providing `CGBitmap`, `CGBitmapInfo`, `CGSize`, `CGPixelSize`, and related structures. Provides stb_image for bitmap decoding via `mulle-bitmap`.
+- **nanosvg**: Third-party SVG parsing library (header-only, bundled, `no-build`, `no-link`)
+- **stb_image_write.h**: Single-header image writing library for PNG/BMP/GIF (bundled as file dependency `src/stb_image_write.h`, `no-build`, `no-link`). Included as `<stb_image_write.h>` system header.
+- **mulle-objc-list**: Lists mulle-objc runtime information contained in executables (`no-link`, for tooling only)
 
-System dependencies (not managed by mulle-sde):
-- **z** (zlib): For PNG compression
-- **bz2** (libbz2): For BMP compression  
-- **png** (libpng): For PNG file handling
-
-Note: stb_image (for decoding) is provided by mulle-bitmap, which is part of mulle-gfx dependency chain.
+No external system libraries are directly required. The built-in stb_image_write compressor handles all output formats without external zlib/libpng dependencies.

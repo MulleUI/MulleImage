@@ -1,4 +1,4 @@
-<!-- keywords: mulle-image, patterns, uiimage, uibitmapimage, uisvgimage, uianimatedgif, bitmap, writer -->
+<!-- keywords: mulle-image, patterns, uiimage, uibitmapimage, uisvgimage, uianimatedgif, bitmap, writer, ownership -->
 # patterns
 
 ## Load through the class cluster first
@@ -38,6 +38,23 @@ image = [UIBitmapImage imageWithBytes:bytes
 ```
 
 Use `+imageWithBitmap:freeWhenDone:` when you already have a `struct CGBitmap`.
+
+## Tie bitmap lifetime to another object with `sharingObject:`
+
+Avoid copying when the pixel data belongs to a buffer you already manage:
+
+```objc
+UIBitmapImage  *image;
+struct CGBitmapInfo  info;
+struct CGBitmap      bitmap;
+
+info   = CGBitmapInfoMakeWHRGBABytes( w, h);
+bitmap = CGBitmapMake( pixels, info, NULL);
+image  = [UIBitmapImage imageWithBitmap:bitmap
+                           freeWhenDone:NO];
+```
+
+When `freeWhenDone:NO`, the image retains the original pixel source (if wrapped via `sharingObject:` at the UIImage level). This is the memory-efficient path documented in `src/UIBitmapImage.h` for borrowed-storage cases.
 
 ## Treat bitmap mutation as replacement, not in-place editing
 
@@ -88,6 +105,27 @@ return( [gif close]);
 ```
 
 `-writeToAnimatedGIF:` will resize/reencode each frame to the writer's `bitmapSize` and RGBA byte format before writing.
+
+## Inspect the detected encoding programmatically
+
+When you need to know the format before deciding how to handle the image:
+
+```objc
+UIImage                *image;
+UIImageDataEncoding    encoding;
+
+image = [UIImage imageWithContentsOfFileUTF8String:filename];
+if( ! image)
+   return( nil);
+
+encoding = [image fileEncoding];
+if( UIImageDataEncodingIsBitmapFormat( encoding))
+   /* safe to cast to UIBitmapImage and write */
+else if( UIImageDataEncodingIsVectorFormat( encoding))
+   /* UISVGImage, cannot write with bitmap writers */
+```
+
+Use `UIImageDataEncodingFromCData( data)` before construction when you only have raw bytes and want to check detectability first.
 
 ## Keep SVG as SVG until you really need pixels
 
