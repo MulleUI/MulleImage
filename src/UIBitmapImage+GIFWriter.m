@@ -1,5 +1,5 @@
 //
-//  UIBitmapImage+struct UIGIFWriter.m
+//  UIBitmapImage+GIFWriter.m
 //  MulleImage
 //
 //  Copyright (c) 2022 Nat! - Mulle kybernetiK.

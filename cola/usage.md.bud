@@ -1,0 +1,33 @@
+## Usage
+
+Load an image from disk and scale it. `UIImage` knows its `fileEncoding` and
+`size`; the concrete `UIBitmapImage` can rescale its pixels and write itself
+out again:
+
+``` objc
+#import <MulleImage/MulleImage.h>
+
+int  main( void)
+{
+   UIImage        *image;
+   UIBitmapImage  *scaled;
+
+   image = [UIImage imageWithContentsOfFileUTF8String:"parrot.png"];
+   if( ! image)
+      return( 1);
+
+   fprintf( stderr, "loaded %g x %g\n",
+                   [image size].width,
+                   [image size].height);
+
+   if( ![image isKindOfClass:[UIBitmapImage class]])
+      return( 1);
+
+   scaled = [(UIBitmapImage *) image bitmapImageForBitmapInfo:CGBitmapInfoMakeWHRGBABytes( 100, 100)
+                                                   allocator:NULL];
+   if( scaled)
+      [scaled writeToPNGUTF8String:"parrot-100.png"];
+
+   return( 0);
+}
+```

@@ -1,5 +1,5 @@
 //
-//  UIBitmapImage.m
+//  UIBitmapImage.h
 //  MulleImage
 //
 //  Copyright (c) 2021 Nat! - Mulle kybernetiK.

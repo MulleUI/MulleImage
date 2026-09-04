@@ -1,6 +1,4 @@
-
-# 📸 MulleUIImage
-
-#### 📸 MulleUIImage defines UIImage and provides some image file formats
-
-
+This library defines `UIImage`, the base class for images in MulleUI, and
+provides the image file formats. `UIImage` subclasses are `UIBitmapImage`
+(which holds pixels and can scale itself) and `UISVGImage`. Bitmap images can
+be read from and written to PNG, BMP, JPG and GIF files.

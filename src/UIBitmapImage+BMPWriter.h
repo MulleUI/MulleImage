@@ -1,5 +1,5 @@
 //
-//  UIBitmapImage+BMPWriter.m
+//  UIBitmapImage+BMPWriter.h
 //  MulleImage
 //
 //  Copyright (c) 2021 Nat! - Mulle kybernetiK.

@@ -6,6 +6,7 @@
       language="c";
       dialect="objc";
       name="MulleImage";
+      version="0.0.2";
       user="MulleUI";
       repo="MulleImage";
       homepage="https://github.com/MulleUI/MulleImage";
@@ -22,6 +23,7 @@
          user="mulle-objc";
       },
       {
+         description="🧰 The amalgamated mulle-gfx libraries";
          domain="github";
          name="mulle-gfx";
          repo="mulle-gfx";

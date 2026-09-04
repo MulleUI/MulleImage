@@ -1,13 +1,13 @@
 # MulleImage
 
+Part of [MulleUI](https://github.com/MulleUI) — UIKit-shaped modular GUI libraries for mulle-objc.
+
 #### 📸 MulleImage defines UIImage and provides some image file formats
 
-
-# 📸 MulleUIImage
-
-#### 📸 MulleUIImage defines UIImage and provides some image file formats
-
-
+This library defines `UIImage`, the base class for images in MulleUI, and
+provides the image file formats. `UIImage` subclasses are `UIBitmapImage`
+(which holds pixels and can scale itself) and `UISVGImage`. Bitmap images can
+be read from and written to PNG, BMP, JPG and GIF files.
 
 
 
@@ -18,6 +18,46 @@
 
 
 
+## Documentation & Guides
+
+* [API Summary](asset/dox/api/toc)
+* [Coder Guide](asset/howto/coder/mulle-image)
+* [Debugger Guide](asset/howto/debugger/mulle-image)
+* [Verifier Guide](asset/howto/verifier/mulle-image)
+
+## Usage
+
+Load an image from disk and scale it. `UIImage` knows its `fileEncoding` and
+`size`; the concrete `UIBitmapImage` can rescale its pixels and write itself
+out again:
+
+``` objc
+#import <MulleImage/MulleImage.h>
+
+int  main( void)
+{
+   UIImage        *image;
+   UIBitmapImage  *scaled;
+
+   image = [UIImage imageWithContentsOfFileUTF8String:"parrot.png"];
+   if( ! image)
+      return( 1);
+
+   fprintf( stderr, "loaded %g x %g\n",
+                   [image size].width,
+                   [image size].height);
+
+   if( ![image isKindOfClass:[UIBitmapImage class]])
+      return( 1);
+
+   scaled = [(UIBitmapImage *) image bitmapImageForBitmapInfo:CGBitmapInfoMakeWHRGBABytes( 100, 100)
+                                                   allocator:NULL];
+   if( scaled)
+      [scaled writeToPNGUTF8String:"parrot-100.png"];
+
+   return( 0);
+}
+```
 
 
 ### You are here
@@ -63,7 +103,7 @@ Install the requirements:
 | Requirements                                 | Description
 |----------------------------------------------|-----------------------
 | [MulleObjC](https://github.com/mulle-objc/MulleObjC)             | 💎 A collection of Objective-C root classes for mulle-objc
-| [mulle-gfx](https://github.com/mulle-gfx/mulle-gfx)             | 
+| [mulle-gfx](https://github.com/mulle-gfx/mulle-gfx)             | 🧰 The amalgamated mulle-gfx libraries
 | [mulle-objc-list](https://github.com/mulle-objc/mulle-objc-list)             | 📒 Lists mulle-objc runtime information contained in executables.
 
 Download the latest [tar](https://github.com/MulleUI/MulleImage/archive/refs/tags/latest.tar.gz) or [zip](https://github.com/MulleUI/MulleImage/archive/refs/tags/latest.zip) archive and unpack it.
