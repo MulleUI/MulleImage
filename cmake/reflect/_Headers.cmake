@@ -63,6 +63,5 @@ src/UIBitmapImage+PNGWriter.h
 src/UIBitmapImage.h
 src/UIImage.h
 src/UISVGImage.h
-src/reflect/_MulleImage-versioncheck.h
 )
 
