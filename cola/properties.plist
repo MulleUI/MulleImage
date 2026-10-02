@@ -6,7 +6,7 @@
       language="c";
       dialect="objc";
       name="MulleImage";
-      version="0.0.2";
+      version="0.0.3";
       user="MulleUI";
       repo="MulleImage";
       homepage="https://github.com/MulleUI/MulleImage";
