@@ -21,7 +21,7 @@ MulleImage is an Objective-C library that provides image loading, manipulation, 
 ### 3.1. `MulleImage.h` - Umbrella Header
 
 - **Purpose**: Top-level import header that includes all public headers.
-- **Version Macro**: `MULLE_IMAGE_VERSION` - defined as `#define MULLE_IMAGE_VERSION  ((0UL << 20) | (0 << 8) | 2)` (combined version value).
+- **Version Macro**: `MULLE_IMAGE_VERSION` - defined as `#define MULLE_IMAGE_VERSION  ((0UL << 20) | (0 << 8) | 3)` (combined version value).
 
 ### 3.2. `UIImage.h` - Base Image Class
 

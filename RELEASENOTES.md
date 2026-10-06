@@ -1,7 +1,6 @@
 ### 0.0.3
 
-* build system maintenance and mulle-sde/config regeneration
-* updated dependency and reflection data
+Various small improvements
 
 ### 0.0.2
 
