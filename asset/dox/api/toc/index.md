@@ -169,6 +169,62 @@ MulleImage is an Objective-C library that provides image loading, manipulation, 
 - `-writeToGIFUTF8String:`: Write static GIF file
 - `-writeToAnimatedGIF:`: Add image as frame to UIAnimatedGIF
 
+### 3.8. `nanosvg.h` - Bundled SVG Parser
+
+- **Purpose**: Header-only third-party SVG parser bundled as the `nanosvg` dependency. Parses SVG data into a list of cubic bezier shapes and is used by `UISVGImage`.
+- **Data Types**:
+  - `NSVGimage`: Parsed image, holds `width`, `height` and a linked list of `shapes`
+  - `NSVGshape`: A shape with fill/stroke paint, stroke properties, bounds and a linked list of `paths`
+  - `NSVGpath`: Cubic bezier path, holds `pts`, `npts`, `closed`, `bounds` and `next`
+  - `NSVGpaint`: Fill or stroke paint, holds a `type` plus a color/gradient union
+  - `NSVGgradient`: Gradient definition, holds an array of gradient stops
+  - `NSVGgradientStop`: A single gradient stop (`color`, `offset`)
+- **Enums**:
+  - `enum NSVGpaintType`: `NSVG_PAINT_NONE`, `NSVG_PAINT_COLOR`, `NSVG_PAINT_LINEAR_GRADIENT`, `NSVG_PAINT_RADIAL_GRADIENT`
+  - `enum NSVGspreadType`: `NSVG_SPREAD_PAD`, `NSVG_SPREAD_REFLECT`, `NSVG_SPREAD_REPEAT`
+  - `enum NSVGlineJoin`: `NSVG_JOIN_MITER`, `NSVG_JOIN_ROUND`, `NSVG_JOIN_BEVEL`
+  - `enum NSVGlineCap`: `NSVG_CAP_BUTT`, `NSVG_CAP_ROUND`, `NSVG_CAP_SQUARE`
+  - `enum NSVGfillRule`: `NSVG_FILLRULE_NONZERO`, `NSVG_FILLRULE_EVENODD`
+  - `enum NSVGflags`: `NSVG_FLAGS_VISIBLE`
+- **Functions**:
+  - `NSVGimage* nsvgParseFromFile(const char* filename, const char* units, float dpi);`: Parse SVG from a file
+  - `NSVGimage* nsvgParse(char* input, const char* units, float dpi);`: Parse SVG from a null terminated string (modifies the string)
+  - `NSVGpath* nsvgDuplicatePath(NSVGpath* p);`: Duplicate a path
+  - `void nsvgDelete(NSVGimage* image);`: Delete a parsed image
+
+### 3.9. `nanosvgrast.h` - Bundled SVG Rasterizer
+
+- **Purpose**: Header-only nanosvg rasterizer bundled alongside the parser. Rasterizes an `NSVGimage` into an RGBA pixel buffer.
+- **Data Types**:
+  - `NSVGrasterizer`: Opaque rasterizer context
+- **Functions**:
+  - `NSVGrasterizer* nsvgCreateRasterizer();`: Allocate a reusable rasterizer context
+  - `void nsvgRasterize(NSVGrasterizer* r, NSVGimage* image, float tx, float ty, float scale, unsigned char* dst, int w, int h, int stride);`: Rasterize image into a non-premultiplied RGBA buffer
+  - `void nsvgDeleteRasterizer(NSVGrasterizer*);`: Delete rasterizer context
+
+### 3.10. `stb_image_write.h` - Bundled Image Writer
+
+- **Purpose**: Single-header third-party image writing library bundled as file dependency `src/stb_image_write.h` and included as `<stb_image_write.h>`. Used by the export categories for PNG, BMP, TGA, HDR and JPG encoding.
+- **Global Options**: `stbi_write_tga_with_rle`, `stbi_write_png_compression_level`, `stbi_write_force_png_filter`
+- **Callback Type**: `stbi_write_func` - `typedef void stbi_write_func(void *context, void *data, int size);`
+
+**File Writing Functions:**
+- `int stbi_write_png(char const *filename, int w, int h, int comp, const void *data, int stride_in_bytes);`
+- `int stbi_write_bmp(char const *filename, int w, int h, int comp, const void *data);`
+- `int stbi_write_tga(char const *filename, int w, int h, int comp, const void *data);`
+- `int stbi_write_hdr(char const *filename, int w, int h, int comp, const float *data);`
+- `int stbi_write_jpg(char const *filename, int x, int y, int comp, const void *data, int quality);`
+
+**Callback Writing Functions:**
+- `int stbi_write_png_to_func(stbi_write_func *func, void *context, int w, int h, int comp, const void *data, int stride_in_bytes);`
+- `int stbi_write_bmp_to_func(stbi_write_func *func, void *context, int w, int h, int comp, const void *data);`
+- `int stbi_write_tga_to_func(stbi_write_func *func, void *context, int w, int h, int comp, const void *data);`
+- `int stbi_write_hdr_to_func(stbi_write_func *func, void *context, int w, int h, int comp, const float *data);`
+- `int stbi_write_jpg_to_func(stbi_write_func *func, void *context, int x, int y, int comp, const void *data, int quality);`
+
+**Utility:**
+- `void stbi_flip_vertically_on_write(int flip_boolean);`
+
 ## 4. Performance Characteristics
 
 - **Format Detection**: O(1) - checks file headers, typically under 512 bytes
