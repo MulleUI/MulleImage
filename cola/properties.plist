@@ -1,12 +1,11 @@
 {
    project =
    {
-      description="📸 MulleImage defines UIImage and provides some image file formats";
+      description="Part of [MulleUI](https://github.com/MulleUI) — UIKit-shaped modular GUI libraries for mulle-objc.";
       domain="github";
       language="c";
       dialect="objc";
       name="MulleImage";
-      version="0.0.3";
       user="MulleUI";
       repo="MulleImage";
       homepage="https://github.com/MulleUI/MulleImage";
@@ -33,9 +32,9 @@
       {
          description="📒 Lists mulle-objc runtime information contained in executables.";
          domain="github";
-         name="mulle-objc-list";
-         repo="mulle-objc-list";
-         url="https://github.com/mulle-objc/mulle-objc-list";
+         name="mulle-objc-tools";
+         repo="mulle-objc-tools";
+         url="https://github.com/mulle-objc/mulle-objc-tools";
          user="mulle-objc";
       }
    );
