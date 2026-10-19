@@ -1,7 +1,5 @@
 # MulleImage
 
-Part of [MulleUI](https://github.com/MulleUI) — UIKit-shaped modular GUI libraries for mulle-objc.
-
 #### Part of [MulleUI](https://github.com/MulleUI) — UIKit-shaped modular GUI libraries for mulle-objc.
 
 This library defines `UIImage`, the base class for images in MulleUI, and
@@ -70,22 +68,62 @@ int  main( void)
 
 ## Add
 
-Use [mulle-sde](//github.com/mulle-sde) to add MulleImage to your project:
+
+
+
+
+### Add MulleImage as a cmake subproject
+
+In your code include its header:
+
+``` c
+#include <MulleImage/MulleImage.h>
+```
+
+Add MulleImage and its dependencies to your `CMakeLists.txt` with
+[FetchContent](https://cmake.org/cmake/help/latest/module/FetchContent.html):
+
+``` cmake
+include( FetchContent)
+
+include_directories( SYSTEM "${CMAKE_BINARY_DIR}/include")
+
+set( MULLEOBJC_TAG "master" CACHE STRING "branch or tag to fetch MulleObjC from")
+
+FetchContent_Declare( MULLEOBJC
+   GIT_REPOSITORY https://github.com/mulle-objc/MulleObjC.git
+   GIT_TAG        "${MULLEOBJC_TAG}")
+FetchContent_MakeAvailable( MULLEOBJC)
+
+set( MULLE__GFX_TAG "master" CACHE STRING "branch or tag to fetch mulle-gfx from")
+
+FetchContent_Declare( MULLE__GFX
+   GIT_REPOSITORY https://github.com/mulle-gfx/mulle-gfx.git
+   GIT_TAG        "${MULLE__GFX_TAG}")
+FetchContent_MakeAvailable( MULLE__GFX)
+
+set( MULLE__OBJC__TOOLS_TAG "master" CACHE STRING "branch or tag to fetch mulle-objc-tools from")
+
+FetchContent_Declare( MULLE__OBJC__TOOLS
+   GIT_REPOSITORY https://github.com/mulle-objc/mulle-objc-tools.git
+   GIT_TAG        "${MULLE__OBJC__TOOLS_TAG}")
+FetchContent_MakeAvailable( MULLE__OBJC__TOOLS)
+
+set( MULLEIMAGE_TAG "master" CACHE STRING "branch or tag to fetch MulleImage from")
+
+FetchContent_Declare( MULLEIMAGE
+   GIT_REPOSITORY https://github.com/MulleUI/MulleImage.git
+   GIT_TAG        "${MULLEIMAGE_TAG}")
+FetchContent_MakeAvailable( MULLEIMAGE)
+
+target_link_libraries( ${PROJECT_NAME} PUBLIC MulleImage)
+```
+
+Or add to your mulle-sde project with:
 
 ``` sh
 mulle-sde add github:MulleUI/MulleImage
 ```
-
-To only add the sources of MulleImage with dependency
-sources use [clib](https://github.com/clibs/clib):
-
-
-``` sh
-clib install --out src/MulleUI MulleUI/MulleImage
-```
-
-Add `-isystem src/MulleUI` to your `CFLAGS` and compile all the sources that were downloaded with your project.
-
 
 ## Install
 
