@@ -45,19 +45,24 @@
 {
    int                   rval;
    struct CGBitmapInfo   bitmapInfo;
+   UIBitmapImage         *image;
    void                  *bytes;
 
-   if( [self isFlipped])
-      return( [[self flippedBitmapImage] writeToPNGUTF8String:filename]);
+   bitmapInfo = [self bitmapInfo];
+   bitmapInfo = CGBitmapInfoMakeWH( bitmapInfo.size.width,
+                                    bitmapInfo.size.height,
+                                    0,
+                                    CGBitmapEncodingRGBABytes);
 
-   bytes = [self bytes];
+   // convert channel order, premultiplied alpha and flip to stb's canonical
+   // straight-alpha RGBA
+   image = [self bitmapImageForBitmapInfo:bitmapInfo
+                                allocator:NULL];
+   bytes = [image bytes];
    if( ! bytes)
       return( NO);
 
-   bitmapInfo = [self bitmapInfo];
-   if( bitmapInfo.encoding != CGBitmapEncodingRGBABytes)
-      return( NO);
-
+   bitmapInfo = [image bitmapInfo];
    rval = stbi_write_png( filename,
                           bitmapInfo.size.width,
                           bitmapInfo.size.height,
@@ -80,11 +85,19 @@ static void   append_data(void *context, void *data, int size)
    NSUInteger            lineLength;
    struct mulle_buffer   buffer;
    struct CGBitmapInfo   bitmapInfo;
+   UIBitmapImage         *image;
    void                  *bytes;
    struct mulle_data     data;
 
    bitmapInfo = [self bitmapInfo];
-   bytes      = [self bytes];
+   bitmapInfo = CGBitmapInfoMakeWH( bitmapInfo.size.width,
+                                    bitmapInfo.size.height,
+                                    0,
+                                    CGBitmapEncodingRGBABytes);
+   image      = [self bitmapImageForBitmapInfo:bitmapInfo
+                                     allocator:NULL];
+   bitmapInfo = [image bitmapInfo];
+   bytes      = [image bytes];
    if( ! bytes)
       return( mulle_data_make_invalid());
 

@@ -374,18 +374,25 @@ static const struct mulle_allocator    stbi_allocator;
 
 - (BOOL) _isFullyTransparentRGBABytes
 {
+   CGBitmapEncoding      encoding;
    struct CGBitmapInfo   bitmapInfo;
+   NSUInteger            alphaOffset;
    uint8_t               *src;
    uint8_t               *p;
    NSUInteger            x;
    NSUInteger            y;
 
    bitmapInfo  = _bitmap.info;
+   encoding    = bitmapInfo.encoding;
+   alphaOffset = (CGBitmapEncodingGetChannelOrder( encoding) ==
+                     CGBitmapEncodingChannelOrderARGB ||
+                  CGBitmapEncodingGetChannelOrder( encoding) ==
+                     CGBitmapEncodingChannelOrderABGR) ? 0 : 3;
    src         = [self bytes];
 
    for( y = 0; y < bitmapInfo.size.height; y++)
    {
-      p = &src[ 3];
+      p = &src[ alphaOffset];
       for( x = 0; x < bitmapInfo.size.width; x++)
       {
          if( *p)
@@ -400,18 +407,25 @@ static const struct mulle_allocator    stbi_allocator;
 
 - (BOOL) _isFullyTransparentRGBAFloats
 {
+   CGBitmapEncoding      encoding;
    struct CGBitmapInfo   bitmapInfo;
+   NSUInteger            alphaOffset;
    float                 *src;
    float                 *p;
    NSUInteger            x;
    NSUInteger            y;
 
    bitmapInfo  = _bitmap.info;
+   encoding    = bitmapInfo.encoding;
+   alphaOffset = (CGBitmapEncodingGetChannelOrder( encoding) ==
+                     CGBitmapEncodingChannelOrderARGB ||
+                  CGBitmapEncodingGetChannelOrder( encoding) ==
+                     CGBitmapEncodingChannelOrderABGR) ? 0 : 3;
    src         = [self bytes];
 
    for( y = 0; y < bitmapInfo.size.height; y++)
    {
-      p = &src[ 3];
+      p = &src[ alphaOffset];
       for( x = 0; x < bitmapInfo.size.width; x++)
       {
          if( *p != 0.0)
@@ -429,10 +443,12 @@ static const struct mulle_allocator    stbi_allocator;
    struct CGBitmapInfo   bitmapInfo;
 
    bitmapInfo   = _bitmap.info;
-   if( CGBitmapEncodingIsRGBABytes( bitmapInfo.encoding))
+   if( CGBitmapEncodingHasAlpha( bitmapInfo.encoding))
+   {
+      if( CGBitmapEncodingIsFP( bitmapInfo.encoding))
+         return( [self _isFullyTransparentRGBAFloats]);
       return( [self _isFullyTransparentRGBABytes]);
-   if( CGBitmapEncodingIsRGBAFloats( bitmapInfo.encoding))
-      return( [self _isFullyTransparentRGBAFloats]);
+   }
    return( NO);
 }
 

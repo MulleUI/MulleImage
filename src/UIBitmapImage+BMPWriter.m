@@ -42,21 +42,27 @@
 
 - (BOOL) writeToBMPUTF8String:(char *) filename
 {
-   void   *bytes;
-
-   if( [self isFlipped])
-      return( [[self flippedBitmapImage] writeToBMPUTF8String:filename]);
+   struct CGBitmapInfo   bitmapInfo;
+   UIBitmapImage         *image;
+   void                  *bytes;
 
    if( ! filename || ! *filename)
       return( NO);
 
-   bytes = [self RGBABytes];
+   bitmapInfo = [self bitmapInfo];
+   bitmapInfo = CGBitmapInfoMakeWH( bitmapInfo.size.width,
+                                    bitmapInfo.size.height,
+                                    0,
+                                    CGBitmapEncodingRGBABytes);
+   image      = [self bitmapImageForBitmapInfo:bitmapInfo
+                                     allocator:NULL];
+   bytes      = [image RGBABytes];
    if( ! bytes)
       return( NO);
    return( bmp_rgba32_write_file( filename,
                                   bytes,
-                                  _bitmap.info.size.width,
-                                  _bitmap.info.size.height,
+                                  bitmapInfo.size.width,
+                                  bitmapInfo.size.height,
                                   0) ? NO : YES);
 }
 
