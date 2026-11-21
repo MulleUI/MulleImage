@@ -1,6 +1,8 @@
 <!-- keywords: mulle-image, uiimage, uibitmapimage, uisvgimage, uianimatedgif, bitmap, svg, png, bmp, gif -->
 # mulle-image
 
+UIImage entry point, immutable bitmaps, SVG vectors, and four writers.
+
 Use this bundle when you touch the repository's public image APIs. The local coding surface is split between the `UIImage` class-cluster entry point, immutable `UIBitmapImage` bitmap work, `UISVGImage` vector loading, and bitmap-only writer APIs (`PNG`, `BMP`, `GIF`, `UIAnimatedGIF`).
 
 ## Understand first
@@ -22,7 +24,7 @@ mulle-sde code search "UIImageDataEncodingFromCData"
 
 ## Local references
 
-- `asset/dox/TOC.md`
+- `asset/dox/api/toc/index.md`
 - `src/MulleImage.h`
 - `src/MulleObjCDeps+MulleImage.h`
 - `src/UIImage.h`

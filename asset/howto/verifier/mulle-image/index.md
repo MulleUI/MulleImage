@@ -1,6 +1,8 @@
 <!-- keywords: debugging, tracing, stderr, ownership, thread-safety, svg, gif -->
 # mulle-image
 
+No trace flag: verify stderr, errno, ownership, writer state, tests.
+
 Use this bundle when you need to debug user code that loads, inspects, or writes images with MulleImage. This repo adds only a small verifier delta: there are no library-specific `MULLE_*TRACE` knobs or debug helper classes, but there are a few concrete stderr, `errno`, ownership, and writer-state signals worth using first.
 
 ## Understand first
@@ -17,7 +19,7 @@ mulle-sde test run test/20-uibitmapimage/threadsafe.m
 
 ## Local references
 
-- `asset/dox/TOC.md`
+- `asset/dox/api/toc/index.md`
 - `README.md`
 - `src/UIImage.h`
 - `src/UIImage.m`

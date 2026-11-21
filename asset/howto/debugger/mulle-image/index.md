@@ -1,6 +1,8 @@
 <!-- keywords: debugger, mulle-image, uiimage, uibitmapimage, uisvgimage, uianimatedgif, png, bmp, gif, svg -->
 # mulle-image
 
+Bad format, ownership bug, or corrupt writer? Split by image family.
+
 Use this bundle when a failing test, crash, or wrong file output touches MulleImage's public image families. The local debug split is `UIImage` format detection/class-cluster dispatch, `UIBitmapImage` ownership and encoding, bitmap writers (`PNG`, `BMP`, `GIF`, `UIAnimatedGIF`), `UISVGImage` parsing, and `MulleObjCDeps` loader wiring.
 
 ## Understand first
@@ -17,7 +19,7 @@ mulle-sde test run test/20-uibitmapimage/threadsafe.m
 
 ## Local references
 
-- `asset/dox/TOC.md`
+- `asset/dox/api/toc/index.md`
 - `README.md`
 - `src/MulleImage.h`
 - `src/MulleObjCDeps+MulleImage.h`
