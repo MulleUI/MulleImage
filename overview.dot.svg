@@ -49,7 +49,7 @@
 <g id="node4" class="node">
 <title>nanosvg</title>
 <g id="a_node4"><a xlink:href="https://github.com/MulleUI/nanosvg" xlink:title="nanosvg">
-<polygon fill="lightgrey" stroke="black" points="286,-36 210.75,-36 210.75,0 286,0 286,-36"/>
+<polygon fill="yellow" stroke="black" points="286,-36 210.75,-36 210.75,0 286,0 286,-36"/>
 <text xml:space="preserve" text-anchor="middle" x="248.38" y="-13.32" font-family="Times,serif" font-size="14.00">nanosvg</text>
 </a>
 </g>
@@ -64,7 +64,7 @@
 <g id="node5" class="node">
 <title>stb_image_write.h</title>
 <g id="a_node5"><a xlink:href="https://raw.githubusercontent.com/nothings/stb" xlink:title="stb_image_write.h">
-<polygon fill="lightgrey" stroke="black" points="450.62,-36 304.12,-36 304.12,0 450.62,0 450.62,-36"/>
+<polygon fill="yellow" stroke="black" points="450.62,-36 304.12,-36 304.12,0 450.62,0 450.62,-36"/>
 <text xml:space="preserve" text-anchor="middle" x="377.38" y="-13.32" font-family="Times,serif" font-size="14.00">stb_image_write.h</text>
 </a>
 </g>
