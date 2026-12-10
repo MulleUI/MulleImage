@@ -1,483 +1,716 @@
 # MulleImage Library Documentation for AI
-<!-- Keywords: image, bitmap, svg, file-formats, objective-c, mulle-objc, threadsafe -->
+<!-- Keywords: image, bitmap, svg, png, gif, threadsafe, mulle-objc -->
 
 ## 1. Introduction & Purpose
 
-MulleImage is an Objective-C library that provides image loading, manipulation, and writing capabilities for various file formats. It defines `UIImage` and its subclasses (`UIBitmapImage`, `UISVGImage`) to handle both bitmap and vector graphics. The library is designed to work independently of OpenGL or any windowing/graphics system, relying on `mulle-gfx` and `MulleObjC` as its foundation. MulleImage supports loading and saving multiple image formats including PNG, JPG, BMP, GIF (including animated GIFs), and SVG. It is convenient and provides automatic format detection, though it prioritizes convenience over raw performance. All image classes are thread-safe.
+MulleImage is the image library of [MulleUI](https://github.com/MulleUI), a
+collection of UIKit-shaped Objective-C libraries for mulle-objc. It defines
+`UIImage`, the class-cluster entry point for images, plus the concrete
+`UIBitmapImage` (pixels) and `UISVGImage` (vector) subclasses.
+
+It solves the "load a file, inspect it, maybe convert and write it again"
+problem without pulling in a windowing system or OpenGL:
+
+- Loads encoded image data from a file path or from a `struct mulle_data`.
+- Detects PNG, JPG, BMP and SVG from the data itself (no filename suffix).
+- Decodes bitmaps into `struct CGBitmap` from `mulle-gfx`.
+- Parses SVG with the bundled `nanosvg` sources.
+- Writes bitmaps as PNG, BMP or GIF, including animated GIF streams.
+- Is explicitly thread-safe (`MulleObjCThreadSafe`) for the image classes.
+
+`UIImage` is the normal entry point. `UIBitmapImage` is the class that can
+transform pixels and write files; `UISVGImage` is read-only vector data.
 
 ## 2. Key Concepts & Design Philosophy
 
-- **Class Cluster Pattern**: `UIImage` is an abstract class cluster. Creating a `UIImage` instance returns either a `UIBitmapImage` or `UISVGImage` based on the file format detected. This allows format-agnostic image handling.
-- **Format Detection**: The library uses a detector system to automatically identify image formats from file data. Detectors can be added dynamically via `+addImageDataDetector:`.
-- **Immutability**: `UIBitmapImage` is designed to be immutable. This enables safe sharing across threads and contexts without copying.
-- **Thread Safety**: All image classes conform to `MulleObjCThreadSafe` protocol, ensuring safe concurrent access.
-- **Memory Management Flexibility**: Supports multiple memory ownership models: borrowed memory (NULL allocator), owned memory (with allocator), and shared memory (via sharing object).
-- **File Data Retention**: UIImage can retain the original file data to avoid re-encoding when writing the same format.
-- **CGBitmap Integration**: Uses `struct CGBitmap` from `mulle-gfx` as the core bitmap representation, enabling seamless integration with graphics contexts.
-- **stb_image Backend**: Uses stb_image (from `mulle-bitmap` via `mulle-gfx`) for decoding bitmap formats. Uses `stb_image_write.h` (bundled as a file dependency) as a system library include for encoding PNG, BMP, and GIF. The implementation is compiled elsewhere (not inlined in MulleImage sources).
+- **Class cluster.** `UIImage` is declared as
+  `< MulleObjCThreadSafe, MulleObjCClassCluster >`. Its factory methods detect
+  the encoding and return a `UIBitmapImage` for BMP/JPG/PNG or a `UISVGImage`
+  for SVG. Unknown data prints an error to `stderr` and returns `nil`; there is
+  no silent fallback.
+- **Encoding as a 3-character code.** `UIImageDataEncoding` values are
+  multichar constants (`'PNG'`, `'JPG'`, `'BMP'`). Vector encodings additionally
+  have `UIImageDataEncodingVector` (`0x80`) set, so a single bit distinguishes
+  raster from vector formats.
+- **Pluggable detection.** Detectors are registered once in `+load` (PNG, SVG,
+  JPG, BMP) and can be extended with `+addImageDataDetector:`. Detectors run in
+  registration order until one returns a non-unknown encoding.
+- **Immutability.** `UIBitmapImage` is immutable by contract: `-copy` and
+  `-bitmapImage` return `self`, while flipping, resizing and re-encoding return
+  new image objects. This makes sharing across threads and graphics contexts
+  safe.
+- **Explicit memory ownership.** Every pixel pointer comes with one of three
+  ownership modes: borrowed (`allocator:NULL`), owned (freed through the given
+  `struct mulle_allocator`), or shared (tied to a retained `sharingObject` at
+  the `UIImage` level).
+- **Original file data is retained.** `UIImage` keeps the encoded file data
+  (`_fileData`) and allocator so subclasses can keep using the source buffer;
+  `-fileEncoding` reports what was detected.
+- **`CGBitmap` is the pixel currency.** Bitmap storage, size, encoding,
+  channel order and line layout all come from `struct CGBitmap` /
+  `struct CGBitmapInfo` in `mulle-gfx`. `CGPixelSize` is used for pixel
+  dimensions, `CGSize` for the generic `-size` accessor.
+- **Writers are bitmap-only categories.** PNG, BMP and GIF writing are
+  categories on `UIBitmapImage`, not methods on `UIImage`, so an SVG image
+  cannot be written without rasterizing it elsewhere first.
 
 ## 3. Core API & Data Structures
 
-### 3.1. `MulleImage.h` - Umbrella Header
+All declarations below are copied from the public headers. `mulle-gfx` types
+(`struct CGBitmap`, `struct CGBitmapInfo`, `CGSize`, `CGPixelSize`,
+`mulle_relativetime_t`) are referenced but not defined by this project.
 
-- **Purpose**: Top-level import header that includes all public headers.
-- **Version Macro**: `MULLE_IMAGE_VERSION` - defined as `#define MULLE_IMAGE_VERSION  ((0UL << 20) | (0 << 8) | 3)` (combined version value).
+### 3.1. `MulleImage.h` — Umbrella Header
 
-### 3.2. `UIImage.h` - Base Image Class
+```c
+#define MULLE_IMAGE_VERSION  ((0UL << 20) | (1 << 8) | 0)
+```
 
-#### `enum UIImageDataEncoding`
-- **Purpose**: Identifies image file formats using multichar constants.
-- **Values**:
-  - `UIImageDataEncodingUnknown`: Unknown or unsupported format
-  - `UIImageDataEncodingRGBA`: Raw uncompressed RGBA data
-  - `UIImageDataEncodingPNG`: PNG format
-  - `UIImageDataEncodingJPG`: JPEG format
-  - `UIImageDataEncodingBMP`: BMP format
-  - `UIImageDataEncodingSVG`: SVG vector format (has `UIImageDataEncodingVector` bit set)
+`MulleImage.h` is the header to include (`<MulleImage/MulleImage.h>`). Through
+the generated `_MulleImage-export.h` it pulls in `MulleObjCDeps+MulleImage.h`,
+`UIBitmapImage.h`, all three writer categories, `UIImage.h` and `UISVGImage.h`.
 
-#### Encoding Type Definitions
-- `UIImageDataDetector`: Function pointer type `UIImageDataEncoding (*)(struct mulle_data data)` used with `+addImageDataDetector:` to register custom format detectors.
+### 3.2. `UIImage.h` — Base Class Cluster
 
-#### Encoding Helper Functions
-- `UIImageDataEncodingIsBitmapFormat()`: Returns true for bitmap formats
-- `UIImageDataEncodingIsVectorFormat()`: Returns true for vector formats (SVG)
-- `UIImageDataEncodingFromCData()`: Detects encoding from raw data
+#### `UIImageDataEncoding`
 
-#### `@interface UIImage` (Abstract Class Cluster)
-- **Purpose**: Abstract base class for all image types. Automatically returns appropriate subclass.
-- **Key Fields**:
-  - `_fileData`: Original file data buffer
-  - `_fileDataSharingObject`: Object that owns the file data (retained)
-  - `_fileDataAllocator`: Allocator for file data (if owned)
-  - `_fileEncoding`: Detected file format
+```c
+#define UIImageDataEncodingVector  0x80
 
-**Lifecycle Functions:**
-- `+imageWithContentsOfFileUTF8String:`: Load image from file path (convenience)
-- `+imageWithFileCData:allocator:`: Create from file data with allocator ownership
-- `+imageWithFileCData:sharingObject:`: Create from file data owned by another object
-- `-initWithContentsOfFileUTF8String:`: Initialize from file path
-- `-initWithFileCData:allocator:`: Initialize with file data (allocator manages lifetime)
-- `-initWithFileCData:sharingObject:`: Initialize with file data (sharingObject manages lifetime)
+typedef NS_ENUM( NSUInteger, UIImageDataEncoding)
+{
+   UIImageDataEncodingUnknown = 0,
+   UIImageDataEncodingRGBA    = ui_bitmap_encoding3( 'R', 'G', 'B'),    // unwrapped and uncompressed
+   UIImageDataEncodingPNG     = ui_bitmap_encoding3( 'P', 'N', 'G'),
+   UIImageDataEncodingJPG     = ui_bitmap_encoding3( 'J', 'P', 'G'),
+   UIImageDataEncodingBMP     = ui_bitmap_encoding3( 'B', 'M', 'P'),
 
-**Core Operations:**
-- `+addImageDataDetector:`: Register custom format detector
-- `-fileEncoding`: Get the detected file format
-- `-isMultiSample`: Check if image has multiple samples (default NO)
+   UIImageDataEncodingSVG     = ui_vector_encoding3( 'S', 'V', 'G')
+};
+```
 
-**Subclass Protocol:**
-- `-size`: Returns CGSize of image (must be implemented by subclasses)
+- `UIImageDataEncodingRGBA` is raw, uncompressed pixel data; no built-in
+  detector or class mapping exists for it, so it is useful as a label rather
+  than as a loadable file format.
+- The helper macros `ui_bitmap_encoding3( a, b, c)` and
+  `ui_vector_encoding3( a, b, c)` build the codes; `mulle_multichar_constant2/3/4`
+  are their building blocks.
 
-### 3.3. `UIBitmapImage.h` - Bitmap Image Class
+#### Encoding predicates and detector type
 
-#### `@interface UIBitmapImage` (Concrete Subclass)
-- **Purpose**: Represents bitmap (raster) images. Immutable and thread-safe.
-- **Key Fields**:
-  - `_bitmap`: The CGBitmap structure containing pixel data
-  - `_lock`: Mutex for thread-safe context mapping
-  - `_context_map`: Maps CGContext instances to cached texture images
-  - `_imageFlag_index`: Caches texture flags for different rendering contexts
+```c
+static inline int   UIImageDataEncodingIsBitmapFormat( UIImageDataEncoding encoding);
+static inline int   UIImageDataEncodingIsVectorFormat( UIImageDataEncoding encoding);
 
-**Lifecycle Functions:**
-- `+imageWithBitmap:freeWhenDone:`: Create from CGBitmap (freeWhenDone controls memory ownership)
-- `+imageWithBytes:bitmapInfo:allocator:`: Create from raw pixel bytes with format info
-- `+newWithFileCData:sharingObject:allocator:`: Factory for loading bitmap from file data
-- `-initWithBitmap:freeWhenDone:`: Initialize from CGBitmap
-- `-initWithBytes:bitmapInfo:allocator:`: Initialize from raw bytes
+typedef UIImageDataEncoding   UIImageDataDetector( struct mulle_data data);
+```
 
-**Core Operations:**
-- `-bitmap`: Get the underlying CGBitmap struct
-- `-bitmapInfo`: Get bitmap format information (size, colorspace, etc.)
-- `-bitmapAllocator`: Get the allocator managing bitmap memory
-- `-bytes`: Get pointer to raw pixel data
-- `-RGBABytes`: Get RGBA pixel data (NULL if not in RGBA format)
-- `-RGBACData`: Get RGBA data as mulle_data struct
-- `-size`: Returns image dimensions as CGSize
-- `-bitmapSize`: Returns dimensions as CGPixelSize
+- `UIImageDataEncodingIsBitmapFormat` is true when the vector bit is clear.
+- `UIImageDataEncodingIsVectorFormat` is true when the vector bit is set.
+- `UIImageDataDetector` is the function type accepted by
+  `+addImageDataDetector:`; it receives the raw file bytes and returns an
+  encoding or `UIImageDataEncodingUnknown`.
 
-**Transformation Operations:**
-- `-flippedBitmapImage`: Create vertically flipped copy (uses default allocator)
-- `-flippedBitmapImageWithAllocator:`: Create flipped copy with specific allocator
-- `-bitmapImage`: Returns self (identity operation)
-- `-bitmapImageForBitmapInfo:allocator:`: Resize and/or reencode to different format
-- `-resizedBitmapImage:`: Convenience for resizing (uses default allocator)
+#### Detection entry point
+
+```c
+UIImageDataEncoding   UIImageDataEncodingFromCData( struct mulle_data data);
+```
+
+Runs the registered detectors and returns the first match, or
+`UIImageDataEncodingUnknown`. This is a header sniff, not a decode: PNG is
+matched by its 8-byte signature, BMP by `"BM"`, JPG by the `FF D8` ... `FF D9`
+markers, and SVG by `<svg` or by `<svg` inside the first 512 bytes of an
+`<?xml ...` document.
+
+#### `@interface UIImage`
+
+```objc
+@interface UIImage : NSObject < MulleObjCThreadSafe, MulleObjCClassCluster>
+{
+   id                       _fileDataSharingObject;
+   struct mulle_data        _fileData;
+   struct mulle_allocator   *_fileDataAllocator;
+   UIImageDataEncoding      _fileEncoding;
+}
+```
+
+- **Purpose:** abstract, format-agnostic image handle and class-cluster entry
+  point.
+- **Key fields:** `_fileData` is the retained encoded source, `_fileEncoding`
+  its detected format, `_fileDataSharingObject` the retained owner of that
+  data, and `_fileDataAllocator` the allocator used to free it. Treat all
+  underscore-prefixed fields as private.
+
+**Factory methods (preferred in mulle-objc):**
+
+```objc
++ (instancetype) imageWithContentsOfFileUTF8String:(char *) s;
++ (instancetype) imageWithFileCData:(struct mulle_data) data
+                          allocator:(struct mulle_allocator *) allocator;
++ (instancetype) imageWithFileCData:(struct mulle_data) data
+                      sharingObject:(id) sharingObject;
+```
+
+- `+imageWithContentsOfFileUTF8String:` reads the whole file (including pipes)
+  and returns an autoreleased image, or `nil` on failure/unknown format.
+- `+imageWithFileCData:allocator:` takes ownership of the bytes; a `NULL`
+  allocator means the bytes are not freed.
+- `+imageWithFileCData:sharingObject:` keeps the bytes alive by retaining
+  `sharingObject`; pass `nil` if you manage the lifetime yourself.
+
+**Initializers (declared for subclass/advanced use):**
+
+```objc
+- (instancetype) initWithContentsOfFileUTF8String:(char *) s;
+- (instancetype) initWithFileCData:(struct mulle_data) data
+                         allocator:(struct mulle_allocator *) allocator;
+- (instancetype) initWithFileCData:(struct mulle_data) data
+                     sharingObject:(id) sharingObject;
+```
+
+These are declared, but in mulle-objc code prefer the factory methods above
+instead of pairing `+alloc` with `-init`.
+
+**Detector registration and inspection:**
+
+```objc
++ (void) addImageDataDetector:(UIImageDataDetector) detector;
+- (UIImageDataEncoding) fileEncoding;
+- (BOOL) isMultiSample;  // default NO
+```
+
+- `+addImageDataDetector:` appends a detector for all future loads; `nil` is
+  ignored.
+- `-fileEncoding` returns the detected encoding; `-isMultiSample` defaults to
+  `NO` and is meant to be overridden by multi-sample subclasses.
+
+**Subclass obligation:**
+
+```objc
+@interface UIImage( Subclasses)
+
+- (CGSize) size;
+
+@end
+```
+
+Every concrete cluster member must implement `-size`.
+
+### 3.3. `UIBitmapImage.h` — Raster Images
+
+```objc
+#define UIBitmapImageNumberOfContextMappings  4
+
+@interface UIBitmapImage : UIImage < MulleObjCThreadSafe, NSCopying>
+{
+   struct CGBitmap            _bitmap;
+   mulle_thread_mutex_t       _lock;
+   int                        _n_imageFlag_index;
+   int                        _imageFlag_index[ UIBitmapImageNumberOfContextMappings];
+   struct mulle__pointermap   _context_map[ UIBitmapImageNumberOfContextMappings];
+}
+```
+
+- **Purpose:** immutable bitmap image holding one `struct CGBitmap`.
+- **Key fields:** `_bitmap` is the actual pixel storage and metadata; `_lock`,
+  `_imageFlag_index` and `_context_map` are private caches for per-context
+  texture representations. Do not touch them.
+
+**Creation from an existing bitmap or raw bytes:**
+
+```objc
++ (instancetype) imageWithBitmap:(struct CGBitmap) bitmap
+                    freeWhenDone:(BOOL) flag;
+
++ (instancetype) imageWithBytes:(void *) bytes
+                     bitmapInfo:(struct CGBitmapInfo) bitmapInfo
+                      allocator:(struct mulle_allocator *) allocator;
+
++ (instancetype) newWithFileCData:(struct mulle_data) data
+                    sharingObject:(id) sharingObject
+                        allocator:(struct mulle_allocator *) allocator;
+
+- (instancetype) initWithBitmap:(struct CGBitmap) bitmap
+                   freeWhenDone:(BOOL) flag;
+
+- (instancetype) initWithBytes:(void *) bytes
+                    bitmapInfo:(struct CGBitmapInfo) bitmapInfo
+                     allocator:(struct mulle_allocator *) allocator;
+```
+
+- `freeWhenDone:YES` requires `bitmap.allocator` to be non-`NULL`; the
+  initializer asserts otherwise. `NO` clears the allocator so the image never
+  frees the pixels.
+- `allocator:NULL` in the bytes methods means borrowed storage; otherwise the
+  image frees the bytes with that allocator on dealloc.
+- `+newWithFileCData:sharingObject:allocator:` is the subclass hook used by the
+  `UIImage` cluster to decode encoded data (it runs the stb_image decode); it
+  is not normally called directly.
+
+**Pixel access:**
+
+```objc
+- (struct CGBitmap) bitmap;
+- (struct CGBitmapInfo) bitmapInfo;
+- (struct mulle_allocator *)  bitmapAllocator;
+- (void *) bytes;
+
+- (void *) RGBABytes;
+- (struct mulle_data) RGBACData;
+```
+
+- `-bitmap` returns the `CGBitmap` by value.
+- `-bytes` is the raw pixel buffer; its layout is described by `-bitmapInfo`.
+- `-RGBABytes` returns `NULL` unless the bitmap is already in
+  `CGBitmapEncodingRGBABytes`; it does not convert.
+- `-RGBACData` returns a borrowed `struct mulle_data` view (empty when not
+  RGBA). Length is zero if no RGBA format is available.
+
+**Geometry and state:**
+
+```objc
+- (CGPixelSize) bitmapSize;
+- (BOOL) isFlipped;
+- (BOOL) isFullyTransparent;  // if all bytes alpha is 0 it is fully transparent
+```
+
+- `-bitmapSize` is the pixel size; `-size` (inherited) returns the same
+  dimensions as a `CGSize`.
+- `-isFlipped` reports the vertical orientation encoded in the bitmap flags.
+- `-isFullyTransparent` scans every pixel's alpha (byte or float) and returns
+  `NO` for images without an alpha channel.
+
+**Transformations (all return new images, never mutate `self`):**
+
+```objc
+- (UIBitmapImage *) flippedBitmapImageWithAllocator:(struct mulle_allocator *) allocator;
+- (UIBitmapImage *) flippedBitmapImage;
+- (UIBitmapImage *) bitmapImage; // will return self
+- (UIBitmapImage *) bitmapImageForBitmapInfo:(struct CGBitmapInfo) convertedBitmapInfo
+                                   allocator:(struct mulle_allocator *) allocator;
+- (UIBitmapImage *) resizedBitmapImage:(CGPixelSize) size;
+```
+
+- `-flippedBitmapImage` vertically flips into a new buffer using the instance
+  allocator; the `WithAllocator:` variant takes an explicit allocator.
+- `-bitmapImage` returns `self` (identity).
+- `-bitmapImageForBitmapInfo:allocator:` converts encoding and/or rescales to
+  the requested `CGBitmapInfo`. It returns `self` when no conversion is needed.
+  This is the general "re-encode at a new size" workhorse; resizing is generic
+  and low quality.
+- `-resizedBitmapImage:` is the convenience wrapper that keeps the current
+  encoding and changes only the pixel size.
+
+### 3.4. `UISVGImage.h` — SVG Vector Images
+
+```objc
+struct NSVGimage;
+
+@interface UISVGImage : UIImage <MulleObjCThreadSafe>
+{
+   struct mulle_allocator   *_allocator;
+}
+
+@property( readonly) struct NSVGimage   *NSVGImage;
+```
+
+- **Purpose:** parsed SVG document; read-only vector image.
+- `_allocator` tracks how the parsed `NSVGimage` must be destroyed; private.
+- `NSVGImage` is the readonly parsed nanosvg tree. When the image was created
+  from file data it owns the tree and deletes it in `-dealloc`; do not free it
+  yourself.
+
+**Creation:**
+
+```objc
++ (instancetype) newWithFileCData:(struct mulle_data) data
+                    sharingObject:(id) sharingObject
+                        allocator:(struct mulle_allocator *) allocator;
+
+- (instancetype) initWithNSVGImage:(struct NSVGimage *) image
+                         allocator:(struct mulle_allocator *) allocator;
+```
+
+- `+newWithFileCData:sharingObject:allocator:` copies and zero-terminates the
+  source (the parser is destructive), then calls `nsvgParse`. An empty or
+  `NULL` buffer returns `nil` with `errno = EINVAL`.
+- `-initWithNSVGImage:allocator:` adopts an already parsed tree. A `NULL`
+  allocator means the tree is not deleted on dealloc.
 
 **Inspection:**
-- `-isFlipped`: Check if image is vertically flipped
-- `-isFullyTransparent`: Check if all alpha values are zero
-- `-copy`: Returns retained self (immutable)
 
-### 3.4. `UISVGImage.h` - SVG Vector Image Class
+```objc
+- (CGSize) size;
+```
 
-#### `@interface UISVGImage` (Concrete Subclass)
-- **Purpose**: Represents SVG vector images using nanosvg library.
-- **Key Fields**:
-  - `_allocator`: Memory allocator for SVG data
+Returns `NSVGimage->width` / `height` as a `CGSize`. Beyond this, use the
+`NSVGImage` handle (shape list, bounds, paints) exposed by the nanosvg
+structures.
 
-**Properties:**
-- `@property NSVGImage`: The underlying nanosvg structure pointer
+### 3.5. `UIBitmapImage+PNGWriter.h` — PNG Export
 
-**Lifecycle Functions:**
-- `+newWithFileCData:sharingObject:allocator:`: Create from SVG file data
-- `-initWithNSVGImage:allocator:`: Initialize with parsed nanosvg structure
+```objc
+@interface UIBitmapImage( PNGWriter)
 
-**Core Operations:**
-- `-size`: Returns vector image dimensions as CGSize
+- (struct mulle_data) PNGCData; // autoreleases
+- (BOOL) writeToPNGUTF8String:(char *) filename;
 
-### 3.5. `UIBitmapImage+PNGWriter.h` - PNG Export Category
+@end
+```
 
-#### `@interface UIBitmapImage(PNGWriter)`
-- **Purpose**: Adds PNG writing capabilities to UIBitmapImage.
+- `-writeToPNGUTF8String:` converts to straight-alpha RGBA bytes if needed and
+  writes a PNG. Returns `NO` on failure.
+- `-PNGCData` encodes to memory and returns a newly allocated `struct
+  mulle_data` (stdlib allocator); the caller owns the buffer. On error it
+  returns `mulle_data_make_invalid()`.
+- Both methods return `NO`/invalid data for a bitmap that cannot produce RGBA
+  bytes.
 
-**Export Operations:**
-- `-PNGCData`: Returns PNG-encoded data as mulle_data (autoreleased)
-- `-writeToPNGUTF8String:`: Write PNG file to path, returns success boolean
+### 3.6. `UIBitmapImage+BMPWriter.h` — BMP Export
 
-### 3.6. `UIBitmapImage+BMPWriter.h` - BMP Export Category
+```objc
+@interface UIBitmapImage( BMPWriter)
 
-#### `@interface UIBitmapImage(BMPWriter)`
-- **Purpose**: Adds BMP writing capabilities to UIBitmapImage.
+- (BOOL) writeToBMPUTF8String:(char *) filename;
 
-**Export Operations:**
-- `-writeToBMPUTF8String:`: Write BMP file to path, returns success boolean
+@end
+```
 
-### 3.7. `UIBitmapImage+GIFWriter.h` - GIF Export Category
+Converts to RGBA if needed and writes a 32-bit BMP. An empty or `NULL` filename
+returns `NO` without touching the filesystem.
+
+### 3.7. `UIBitmapImage+GIFWriter.h` — GIF Export and Animation
+
+```c
+struct UIGIFWriter
+{
+    FILE      *f;
+    uint8_t   *oldImage;
+    BOOL      firstFrame;
+};
+```
+
+This is the public but internal writer state; treat it as opaque.
 
 #### `@interface UIAnimatedGIF`
-- **Purpose**: Creates animated GIF files by writing multiple frames sequentially.
-- **Key Fields**:
-  - `_writer`: Internal GIF writer state
 
-**Properties:**
-- `@property bitmapSize`: Dimensions of each frame (CGPixelSize)
-- `@property animationRate`: Time between frames (mulle_relativetime_t)
-- `@property dithering`: Enable/disable dithering (BOOL, getter=isDithering)
+```objc
+@interface UIAnimatedGIF : NSObject
+{
+   struct UIGIFWriter   _writer;
+}
 
-**Lifecycle:**
-- `+animatedGIFWithUTF8String:bitmapSize:animationRate:loop:`: Create animated GIF writer
-- `-initWithUTF8String:bitmapSize:animationRate:loop:`: Initialize animated GIF writer
-- `-close`: Finalize and close the GIF file
+@property( assign) CGPixelSize    bitmapSize;
+@property( assign) mulle_relativetime_t       animationRate;
+@property( assign, getter=isDithering) BOOL   dithering;
 
-**Frame Writing:**
-- `-writeBytes:`: Write raw RGBA bytes as next frame
-- `-addBitmap:freeWhenDone:`: Add CGBitmap as frame
-- `-addBitmapImage:`: Add UIBitmapImage as frame
++ (instancetype) animatedGIFWithUTF8String:(char *) filename
+                                bitmapSize:(CGPixelSize) bitmapSize
+                             animationRate:(mulle_relativetime_t) animationRate
+                                      loop:(BOOL) loop;
 
-#### `@interface UIBitmapImage(GIFWriter)`
-- **Purpose**: Adds GIF writing to UIBitmapImage.
+- (instancetype) initWithUTF8String:(char *) filename
+                         bitmapSize:(CGPixelSize) bitmapSize
+                      animationRate:(mulle_relativetime_t) animationRate
+                               loop:(BOOL) loop;
+- (BOOL) writeBytes:(void *) bytes;
+- (BOOL) close;
 
-**Export Operations:**
-- `-writeToGIFUTF8String:`: Write static GIF file
-- `-writeToAnimatedGIF:`: Add image as frame to UIAnimatedGIF
+- (BOOL) addBitmap:(struct CGBitmap) bitmap
+      freeWhenDone:(BOOL) flag;
+- (BOOL) addBitmapImage:(UIBitmapImage *) image;
+```
 
-### 3.8. `nanosvg.h` - Bundled SVG Parser
+- **Purpose:** an open, stateful GIF encoder. Create it, append frames, then
+  close it so the GIF trailer is written.
+- The logical screen size and loop flag are written by the initializer, so
+  `bitmapSize` must match the size passed there and should not be changed
+  afterwards.
+- `animationRate` is a relative time in seconds, converted to hundredths of a
+  second when each frame is written (e.g. `0.1` is a 100 ms delay). It is read
+  per frame and may be adjusted between frames.
+- `loop:YES` requests infinite looping; `NO` plays once.
+- `dithering` defaults to `NO`; enable it before writing frames to use
+  Floyd-Steinberg dithering (it is also consulted per frame).
+- `-writeBytes:` accepts one frame of RGBA8 bytes, assumed to be
+  `bitmapSize.width * bitmapSize.height * 4` bytes.
+- `-addBitmapImage:` appends a `UIBitmapImage`; `-addBitmap:freeWhenDone:`
+  wraps a `CGBitmap` first. Frames are converted/scaled to the writer's
+  `bitmapSize` and RGBA layout as needed.
+- `-close` finalizes the file and returns `NO` on write failure. It is also
+  called from `-finalize`, but calling it explicitly lets you observe errors.
+- `UIAnimatedGIF` is **not** declared thread-safe; serialize access yourself.
 
-- **Purpose**: Header-only third-party SVG parser bundled as the `nanosvg` dependency. Parses SVG data into a list of cubic bezier shapes and is used by `UISVGImage`.
-- **Data Types**:
-  - `NSVGimage`: Parsed image, holds `width`, `height` and a linked list of `shapes`
-  - `NSVGshape`: A shape with fill/stroke paint, stroke properties, bounds and a linked list of `paths`
-  - `NSVGpath`: Cubic bezier path, holds `pts`, `npts`, `closed`, `bounds` and `next`
-  - `NSVGpaint`: Fill or stroke paint, holds a `type` plus a color/gradient union
-  - `NSVGgradient`: Gradient definition, holds an array of gradient stops
-  - `NSVGgradientStop`: A single gradient stop (`color`, `offset`)
-- **Enums**:
-  - `enum NSVGpaintType`: `NSVG_PAINT_NONE`, `NSVG_PAINT_COLOR`, `NSVG_PAINT_LINEAR_GRADIENT`, `NSVG_PAINT_RADIAL_GRADIENT`
-  - `enum NSVGspreadType`: `NSVG_SPREAD_PAD`, `NSVG_SPREAD_REFLECT`, `NSVG_SPREAD_REPEAT`
-  - `enum NSVGlineJoin`: `NSVG_JOIN_MITER`, `NSVG_JOIN_ROUND`, `NSVG_JOIN_BEVEL`
-  - `enum NSVGlineCap`: `NSVG_CAP_BUTT`, `NSVG_CAP_ROUND`, `NSVG_CAP_SQUARE`
-  - `enum NSVGfillRule`: `NSVG_FILLRULE_NONZERO`, `NSVG_FILLRULE_EVENODD`
-  - `enum NSVGflags`: `NSVG_FLAGS_VISIBLE`
-- **Functions**:
-  - `NSVGimage* nsvgParseFromFile(const char* filename, const char* units, float dpi);`: Parse SVG from a file
-  - `NSVGimage* nsvgParse(char* input, const char* units, float dpi);`: Parse SVG from a null terminated string (modifies the string)
-  - `NSVGpath* nsvgDuplicatePath(NSVGpath* p);`: Duplicate a path
-  - `void nsvgDelete(NSVGimage* image);`: Delete a parsed image
+#### GIF category on `UIBitmapImage`
 
-### 3.9. `nanosvgrast.h` - Bundled SVG Rasterizer
+```objc
+@interface UIBitmapImage( GIFWriter)
 
-- **Purpose**: Header-only nanosvg rasterizer bundled alongside the parser. Rasterizes an `NSVGimage` into an RGBA pixel buffer.
-- **Data Types**:
-  - `NSVGrasterizer`: Opaque rasterizer context
-- **Functions**:
-  - `NSVGrasterizer* nsvgCreateRasterizer();`: Allocate a reusable rasterizer context
-  - `void nsvgRasterize(NSVGrasterizer* r, NSVGimage* image, float tx, float ty, float scale, unsigned char* dst, int w, int h, int stride);`: Rasterize image into a non-premultiplied RGBA buffer
-  - `void nsvgDeleteRasterizer(NSVGrasterizer*);`: Delete rasterizer context
+- (BOOL) writeToGIFUTF8String:(char *) filename;
+- (BOOL) writeToAnimatedGIF:(UIAnimatedGIF *) gif;
 
-### 3.10. `stb_image_write.h` - Bundled Image Writer
+@end
+```
 
-- **Purpose**: Single-header third-party image writing library bundled as file dependency `src/stb_image_write.h` and included as `<stb_image_write.h>`. Used by the export categories for PNG, BMP, TGA, HDR and JPG encoding.
-- **Global Options**: `stbi_write_tga_with_rle`, `stbi_write_png_compression_level`, `stbi_write_force_png_filter`
-- **Callback Type**: `stbi_write_func` - `typedef void stbi_write_func(void *context, void *data, int size);`
+- `-writeToGIFUTF8String:` writes a single-frame GIF at the image's
+  `bitmapSize` and closes the writer.
+- `-writeToAnimatedGIF:` appends `self` as one frame of an existing writer and
+  returns its result.
 
-**File Writing Functions:**
-- `int stbi_write_png(char const *filename, int w, int h, int comp, const void *data, int stride_in_bytes);`
-- `int stbi_write_bmp(char const *filename, int w, int h, int comp, const void *data);`
-- `int stbi_write_tga(char const *filename, int w, int h, int comp, const void *data);`
-- `int stbi_write_hdr(char const *filename, int w, int h, int comp, const float *data);`
-- `int stbi_write_jpg(char const *filename, int x, int y, int comp, const void *data, int quality);`
+### 3.8. `MulleObjCDeps+MulleImage.h` — Loader Dependency Bridge
 
-**Callback Writing Functions:**
-- `int stbi_write_png_to_func(stbi_write_func *func, void *context, int w, int h, int comp, const void *data, int stride_in_bytes);`
-- `int stbi_write_bmp_to_func(stbi_write_func *func, void *context, int w, int h, int comp, const void *data);`
-- `int stbi_write_tga_to_func(stbi_write_func *func, void *context, int w, int h, int comp, const void *data);`
-- `int stbi_write_hdr_to_func(stbi_write_func *func, void *context, int w, int h, int comp, const float *data);`
-- `int stbi_write_jpg_to_func(stbi_write_func *func, void *context, int x, int y, int comp, const void *data, int quality);`
+```objc
+#ifdef __MULLE_OBJC__
 
-**Utility:**
-- `void stbi_flip_vertically_on_write(int flip_boolean);`
+@interface MulleObjCDeps( MulleImage)
+
++ (struct _mulle_objc_dependency *) dependencies;
+
+@end
+
+#endif
+```
+
+Exists so that libraries depending on MulleImage can declare its class
+dependencies in their own `MulleObjcLoader`. Not needed by image consumers.
 
 ## 4. Performance Characteristics
 
-- **Format Detection**: O(1) - checks file headers, typically under 512 bytes
-- **Image Loading**: Depends on format and file size. PNG/JPG decoding is handled by stb_image (single-threaded, optimized C)
-- **Image Resizing**: O(width × height) - uses simple bilinear filtering, prioritizes simplicity over speed/quality
-- **Format Conversion**: O(width × height) - pixel-by-pixel conversion
-- **Thread Safety**: All image classes use mutexes for state protection. Read operations are lock-free after initialization. Context mapping uses per-instance locks to minimize contention.
-- **Memory Efficiency**: Images can share memory with other objects via sharing mechanism, avoiding unnecessary copies
-- **Caching**: CGContext-specific texture images are cached within UIBitmapImage to avoid recreating textures
-
-**Trade-offs:**
-- Convenience over raw performance: Uses stb_image for broad format support rather than specialized optimized decoders
-- Generic resizing: Simple bilinear filter is slow and low quality compared to specialized libraries
-- Immutability: Enables safe sharing but prevents in-place modifications
+- **Encoding detection:** effectively O(1). Each detector reads a small header;
+  the SVG detector examines at most 512 bytes, the JPG detector scans backward
+  for the end marker. The detector list is protected by one mutex, so
+  concurrent loads contend only during detection.
+- **File loading:** O(file size) for the read, plus O(pixels) for bitmap
+  decoding (stb_image) or O(SVG complexity) for parsing.
+- **Pixel access:** `-bitmap`, `-bitmapInfo`, `-bytes`, `-bitmapSize`,
+  `-RGBABytes` and `-fileEncoding` are O(1); they return values or borrowed
+  pointers.
+- **`-RGBACData`:** O(1); a borrowed view, no copy.
+- **Flipping:** O(pixels); one `memcpy` per line.
+- **Format conversion / resizing:** O(pixels) and allocation of a new buffer.
+  Resizing is a generic, low-quality scaler, so expect it to be slow compared
+  to dedicated image libraries.
+- **`-isFullyTransparent`:** O(pixels), full scan; it is not cached.
+- **PNG writing:** O(pixels) conversion plus stb_image_write compression.
+  PNG output is not size-optimized and can be noticeably larger than a
+  dedicated encoder's.
+- **GIF writing:** O(pixels) per frame for palette selection (and dithering if
+  enabled), plus delta encoding; each frame is first coerced to RGBA at the
+  writer's size.
+- **Thread safety:** `UIImage`, `UIBitmapImage` and `UISVGImage` conform to
+  `MulleObjCThreadSafe` and are immutable after construction, so they can be
+  shared freely. `UIBitmapImage`'s only mutable state is a per-instance mutex
+  around its context caches. `UIAnimatedGIF` is stateful and not thread-safe.
+- **Memory trade-off:** decoding keeps both the original encoded file data
+  (until the `UIImage` dies) and the decoded pixel buffer, so a loaded bitmap
+  costs roughly `encoded size + decoded size`.
 
 ## 5. AI Usage Recommendations & Patterns
 
-### Best Practices
+### Best practices
 
-1. **Memory Ownership**: Always be explicit about memory ownership when creating images:
-   - Use `NULL` allocator for stack-allocated or externally-managed memory
-   - Use `&mulle_default_allocator` for heap memory you want UIImage to free
-   - Use sharingObject pattern to tie memory lifetime to another object
+- Include only `<MulleImage/MulleImage.h>`; it re-exports the classes and all
+  writer categories.
+- Start from `UIImage` when the input is a file or encoded blob, then branch on
+  `-fileEncoding` or `isKindOfClass:` before using bitmap-only APIs.
+- Always decide ownership explicitly when wrapping bytes:
+  - borrowed memory: `allocator:NULL`, and keep the buffer alive longer than
+    the image;
+  - owned heap memory: `allocator:&mulle_default_allocator` (or your own);
+  - object-owned memory: `+imageWithFileCData:sharingObject:` at the `UIImage`
+    level.
+- Use `-bitmapImageForBitmapInfo:allocator:` when you need a specific channel
+  order, alpha convention or size; do not assume `-RGBABytes` is non-`NULL`.
+- Use `UIAnimatedGIF` for GIFs with more than one frame, and call `-close`
+  explicitly.
+- Prefer factory methods over manual `+alloc`/`-init`, and never call
+  `-release` outside `-dealloc` (mulle-objc convention).
 
-2. **Format Agnostic Loading**: Create images via `UIImage` factory methods to automatically get the right subclass:
-   ```objc
-   UIImage *image = [UIImage imageWithContentsOfFileUTF8String:"photo.jpg"];
-   // Returns UIBitmapImage for JPG, UISVGImage for SVG
-   ```
+### Common pitfalls
 
-3. **Thread Safety**: All image classes are thread-safe. You can safely pass them between threads without additional synchronization.
+- Passing stack or temporary bytes with a non-`NULL` allocator makes the image
+  free memory it does not own.
+- `+imageWithBitmap:freeWhenDone:YES` asserts when `bitmap.allocator` is
+  `NULL`.
+- `-RGBABytes` returns `NULL` and `-RGBACData` is empty for non-RGBA bitmaps;
+  convert first.
+- PNG, BMP and GIF writers are `UIBitmapImage` categories. A `UISVGImage` has
+  no writer; rasterize it with a graphics library first.
+- `UIImage` factories return `nil` for unreadable or unrecognized data; always
+  check.
+- `-isFullyTransparent` costs a full pixel scan on every call.
+- Reusing `-flippedBitmapImage` on an already flipped image flips it back; the
+  operation is not idempotent.
+- Do not free or delete `UISVGImage.NSVGImage`; the image owns it.
+- Do not rely on file extensions for format decisions; detection is by content.
 
-4. **Prefer UIBitmapImage Methods**: When you know you're working with bitmaps, use UIBitmapImage-specific methods for type safety and additional capabilities.
+### Idiomatic usage
 
-5. **Reuse File Data**: If you load an image and write it back in the same format, the library avoids re-encoding by reusing the original file data.
+```objc
+image = [UIImage imageWithContentsOfFileUTF8String:path];
+if( ! image)
+   return( nil);
 
-### Common Pitfalls
+if( ! [image isKindOfClass:[UIBitmapImage class]])
+   return( nil);
 
-1. **Don't Access Internal Fields**: Fields prefixed with `_` are private. Use accessor methods.
+bitmap = (UIBitmapImage *) image;
+[bitmap writeToPNGUTF8String:output];
+```
 
-2. **Allocator Mismatch**: If `freeWhenDone:YES`, the bitmap must have a non-NULL allocator. Assertion will fail otherwise.
-
-3. **Format Assumptions**: Don't assume loaded images are in a specific format (e.g., RGBA). Use `-RGBABytes` which returns NULL if conversion needed.
-
-4. **Resizing Quality**: The built-in `-resizedBitmapImage:` uses simple bilinear filtering and is slow. For production use, consider specialized resizing libraries.
-
-5. **SVG Size**: SVG images have an inherent size from their viewBox. Rendering at different sizes requires external rasterization.
-
-### Idiomatic Usage
-
-- **Loading Images**: Use `+imageWithContentsOfFileUTF8String:` for simplicity
-- **Creating from Memory**: Use `+imageWithBytes:bitmapInfo:allocator:` with explicit allocator
-- **Exporting**: Use category methods (`-writeToPNGUTF8String:`, etc.) for file writing
-- **Memory Safety**: Prefer the sharingObject pattern when wrapping external memory in images
+This mirrors `README.md` and the tests: class-cluster load, cast check, then a
+bitmap-specific operation.
 
 ## 6. Integration Examples
 
-### Example 1: Loading and Displaying Image Information
+### Example 1: Load a file, inspect its encoding and state
 
 ```objc
-- (void) examineImage:(char *) filepath
+#import <MulleImage/MulleImage.h>
+
+int   main( void)
 {
-   UIImage            *image;
-   CGSize             size;
-   UIBitmapImage      *bitmapImage;
-   struct CGBitmap    bitmap;
-   
-   // Load image from file - automatically detects format
-   image = [UIImage imageWithContentsOfFileUTF8String:filepath];
+   UIBitmapImage        *bitmapImage;
+   UIImageDataEncoding  encoding;
+   UIImage              *image;
+   CGSize               size;
+
+   image = [UIImage imageWithContentsOfFileUTF8String:"parrot.png"];
    if( ! image)
-   {
-      fprintf( stderr, "Failed to load image\n");
-      return;
-   }
-   
-   // Get image dimensions
-   size = [image size];
-   printf( "Image size: %.0f x %.0f\n", size.width, size.height);
-   
-   // Check if it's a bitmap and access pixel data
-   if( [image isKindOfClass:[UIBitmapImage class]])
-   {
-      bitmapImage = (UIBitmapImage *) image;
-      bitmap      = [bitmapImage bitmap];
-      
-      printf( "Bitmap format: %u\n", bitmap.info.colorSpace);
-      printf( "Bytes per row: %zu\n", bitmap.info.bytesPerRow);
-   }
+      return( 1);
+
+   encoding = [image fileEncoding];
+   size     = [image size];
+
+   fprintf( stderr, "%s image, %g x %g\n",
+                    UIImageDataEncodingIsVectorFormat( encoding) ? "vector" : "bitmap",
+                    size.width,
+                    size.height);
+
+   if( ! [image isKindOfClass:[UIBitmapImage class]])
+      return( 0);
+
+   bitmapImage = (UIBitmapImage *) image;
+   fprintf( stderr, "flipped=%d fullyTransparent=%d\n",
+                    (int) [bitmapImage isFlipped],
+                    (int) [bitmapImage isFullyTransparent]);
+   return( 0);
 }
 ```
 
-### Example 2: Creating Bitmap from Raw Data
+### Example 2: Create a bitmap from owned bytes and write it as PNG
 
 ```objc
-- (UIBitmapImage *) createSolidColorImage:(CGPixelSize) size
-                                    color:(uint32_t) rgbaColor
+#import <MulleImage/MulleImage.h>
+
+int   main( void)
 {
-   struct CGBitmapInfo   info;
-   size_t                dataSize;
-   uint32_t              *pixels;
-   uint32_t              *p;
+   unsigned char         *bytes;
    NSUInteger            i;
-   NSUInteger            pixelCount;
    UIBitmapImage         *image;
-   
-   // Create bitmap info for RGBA format
-   info       = CGBitmapInfoMakeWHRGBABytes( size.width, size.height);
-   pixelCount = size.width * size.height;
-   dataSize   = pixelCount * sizeof( uint32_t);
-   
-   // Allocate pixel buffer
-   pixels = mulle_malloc( dataSize);
-   
-   // Fill with solid color
-   p = pixels;
-   for( i = 0; i < pixelCount; i++)
-      *p++ = rgbaColor;
-   
-   // Create image - mulle_default_allocator will free pixels
-   image = [UIBitmapImage imageWithBytes:pixels
+   struct CGBitmapInfo   info;
+   NSUInteger            length;
+   BOOL                  rval;
+
+   info   = CGBitmapInfoMakeWHRGBABytes( 64, 64);
+   length = 64 * 64 * 4;
+   bytes  = mulle_malloc( length);
+
+   for( i = 0; i < length; i++)
+      bytes[ i] = (unsigned char) (i & 0xFF);
+
+   // ownership passes to the image, which frees the bytes on dealloc
+   image = [UIBitmapImage imageWithBytes:bytes
                               bitmapInfo:info
                                allocator:&mulle_default_allocator];
-   
-   return( image);
-}
-```
-
-### Example 3: Converting and Saving Images
-
-```objc
-- (BOOL) convertImageToPNG:(char *) inputPath
-                outputPath:(char *) outputPath
-{
-   UIImage          *image;
-   UIBitmapImage    *bitmapImage;
-   BOOL             success;
-   
-   // Load any supported format
-   image = [UIImage imageWithContentsOfFileUTF8String:inputPath];
    if( ! image)
-      return( NO);
-   
-   // Ensure we have a bitmap (SVG would need rasterization)
-   if( ! [image isKindOfClass:[UIBitmapImage class]])
-   {
-      fprintf( stderr, "Image is not a bitmap\n");
-      return( NO);
-   }
-   
-   bitmapImage = (UIBitmapImage *) image;
-   
-   // Write as PNG
-   success = [bitmapImage writeToPNGUTF8String:outputPath];
-   
-   return( success);
+      return( 1);
+
+   rval = [image writeToPNGUTF8String:"noise.png"];
+   return( rval ? 0 : 1);
 }
 ```
 
-### Example 4: Creating Animated GIF
+### Example 3: Write an animated GIF
 
 ```objc
-- (void) createAnimatedGIF:(char *) outputPath
+#import <MulleImage/MulleImage.h>
+
+#include <string.h>
+
+int   main( void)
 {
-   UIAnimatedGIF      *gif;
-   CGPixelSize        size;
-   UIBitmapImage      *frame;
+   unsigned char         *bytes;
+   UIBitmapImage         *frame;
+   UIAnimatedGIF         *gif;
    struct CGBitmapInfo   info;
-   uint32_t           *pixels;
-   NSUInteger         i;
-   
-   size = CGPixelSizeMake( 100, 100);
-   
-   // Create animated GIF writer
-   gif = [UIAnimatedGIF animatedGIFWithUTF8String:outputPath
-                                       bitmapSize:size
-                                    animationRate:0.1
-                                             loop:YES];
+   NSUInteger            length;
+
+   info   = CGBitmapInfoMakeWHRGBABytes( 32, 32);
+   length = 32 * 32 * 4;
+   bytes  = mulle_malloc( length);
+   memset( bytes, 0x80, length);
+
+   frame = [UIBitmapImage imageWithBytes:bytes
+                              bitmapInfo:info
+                               allocator:&mulle_default_allocator];
+   if( ! frame)
+      return( 1);
+
+   gif = [UIAnimatedGIF animatedGIFWithUTF8String:"anim.gif"
+                                        bitmapSize:[frame bitmapSize]
+                                     animationRate:0.1
+                                              loop:YES];
    if( ! gif)
-      return;
-   
-   // Add multiple frames with different colors
-   info = CGBitmapInfoMakeWHRGBABytes( size.width, size.height);
-   
-   for( i = 0; i < 10; i++)
-   {
-      pixels = mulle_malloc( size.width * size.height * 4);
-      memset( pixels, i * 25, size.width * size.height * 4);
-      
-      frame = [UIBitmapImage imageWithBytes:pixels
-                                 bitmapInfo:info
-                                  allocator:&mulle_default_allocator];
-      
-      [gif addBitmapImage:frame];
-   }
-   
-   // Finalize the GIF file
-   [gif close];
+      return( 1);
+
+   if( ! [gif addBitmapImage:frame])
+      return( 1);
+   if( ! [gif addBitmapImage:frame])
+      return( 1);
+
+   // writes the GIF trailer and flushes the file
+   return( [gif close] ? 0 : 1);
 }
 ```
 
-### Example 5: Using Shared Memory Pattern
+### Example 4: Load an SVG and query its size
 
 ```objc
-- (UIBitmapImage *) wrapTextureInImage:(void *) textureData
-                                  size:(CGPixelSize) size
-                          owningObject:(id) owner
-{
-   struct CGBitmapInfo   info;
-   struct CGBitmap       bitmap;
-   UIBitmapImage         *image;
-   
-   // Create bitmap info
-   info = CGBitmapInfoMakeWHRGBABytes( size.width, size.height);
-   
-   // Create bitmap wrapping external memory
-   bitmap = CGBitmapMake( textureData, info, NULL);
-   
-   // Image will not free memory, but will retain owner
-   image = [UIBitmapImage imageWithBitmap:bitmap
-                             freeWhenDone:NO];
-   
-   return( image);
-}
-```
+#import <MulleImage/MulleImage.h>
 
-### Example 6: Flipping and Resizing Images
-
-```objc
-- (UIBitmapImage *) prepareImageForDisplay:(UIBitmapImage *) original
+int   main( void)
 {
-   UIBitmapImage    *flipped;
-   UIBitmapImage    *resized;
-   CGPixelSize      targetSize;
-   
-   // Flip image vertically (common for OpenGL textures)
-   flipped = [original flippedBitmapImage];
-   
-   // Resize to target dimensions
-   targetSize = CGPixelSizeMake( 256, 256);
-   resized    = [flipped resizedBitmapImage:targetSize];
-   
-   return( resized);
+   UIImage      *image;
+   CGSize       size;
+   UISVGImage   *svgImage;
+
+   image = [UIImage imageWithContentsOfFileUTF8String:"logo.svg"];
+   if( ! image)
+      return( 1);
+
+   if( ! [image isKindOfClass:[UISVGImage class]])
+      return( 1);
+
+   svgImage = (UISVGImage *) image;
+   size     = [svgImage size];
+   fprintf( stderr, "svg %g x %g\n", size.width, size.height);
+   return( 0);
 }
 ```
 
 ## 7. Dependencies
 
-MulleImage has the following direct `mulle-sde` dependencies (from `.mulle/etc/sourcetree/config`):
+Direct `mulle-sde` dependencies from `.mulle/etc/sourcetree/config`:
 
-- **MulleObjC**: Foundation Objective-C runtime and classes (NSObject, protocols, etc.)
-- **mulle-gfx**: Graphics primitives library providing `CGBitmap`, `CGBitmapInfo`, `CGSize`, `CGPixelSize`, and related structures. Provides stb_image for bitmap decoding via `mulle-bitmap`.
-- **nanosvg**: Third-party SVG parsing library (header-only, bundled, `no-build`, `no-link`)
-- **stb_image_write.h**: Single-header image writing library for PNG/BMP/GIF (bundled as file dependency `src/stb_image_write.h`, `no-build`, `no-link`). Included as `<stb_image_write.h>` system header.
-- **mulle-objc-list**: Lists mulle-objc runtime information contained in executables (`no-link`, for tooling only)
-
-No external system libraries are directly required. The built-in stb_image_write compressor handles all output formats without external zlib/libpng dependencies.
+- `MulleObjC` — Objective-C runtime, root classes, protocols
+  (`MulleObjCThreadSafe`, `MulleObjCClassCluster`, `NSObject`).
+- `mulle-gfx` — `struct CGBitmap`, `struct CGBitmapInfo`, `CGSize`,
+  `CGPixelSize`, bitmap conversion helpers, and the stb_image decode path.
+- `nanosvg` — source-only SVG parser (`no-build`, `no-link`, `no-header`);
+  compiled directly into this library via `NANOSVG_IMPLEMENTATION`.
+- `stb_image_write.h` — file dependency providing the PNG encoder used by
+  `UIBitmapImage(PNGWriter)`.
+- `mulle-objc-tools` — runtime inspection tooling (`no-link`); not needed to
+  use the API.

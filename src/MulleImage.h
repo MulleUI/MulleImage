@@ -32,7 +32,7 @@
 //  ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 //  POSSIBILITY OF SUCH DAMAGE.
 //
-#define MULLE_IMAGE_VERSION  ((0UL << 20) | (0 << 8) | 3)
+#define MULLE_IMAGE_VERSION  ((0UL << 20) | (1 << 8) | 0)
 
 #import "import.h"
 
