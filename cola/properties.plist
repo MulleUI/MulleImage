@@ -6,7 +6,6 @@
       language="c";
       dialect="objc";
       name="MulleImage";
-      version="0.1.0";
       user="MulleUI";
       repo="MulleImage";
       homepage="https://github.com/MulleUI/MulleImage";
@@ -42,7 +41,6 @@
    embedded =
    (
       {
-         description="Nano SVG";
          domain="github";
          name="nanosvg";
          repo="nanosvg";
