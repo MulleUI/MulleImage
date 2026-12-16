@@ -1,6 +1,11 @@
 ## 0.1.0
 
 
+
+
+
+
+
 * header-only (INTERFACE) libraries no longer leave stale compile/link targets behind, so callers can detect them and skip personalization that would fail
 * dependency resolution is skipped outside the link phase, fixing `"MULLE__FOO__LIBRARY` was not found" aborts in parallel multi-phase crafts
 
